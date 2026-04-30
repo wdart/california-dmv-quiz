@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加州 DMV 駕照筆試模擬</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1a56db;--blue-light:#e8f0fe;--blue-dark:#1240a4;
+  --green:#0f7b3b;--green-light:#e6f4ec;
+  --red:#c0392b;--red-light:#fdecea;
+  --orange:#c05621;--orange-light:#fff3e0;
+  --purple:#6d28d9;--purple-light:#ede9fe;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;
+  --gray-400:#9ca3af;--gray-600:#4b5563;--gray-800:#1f2937;
+  --r:10px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',sans-serif;
+  background:var(--gray-50);color:var(--gray-800);min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;padding:20px 14px 60px}
+.app{width:100%;max-width:680px}
+
+/* header */
+.site-header{text-align:center;margin-bottom:24px}
+.site-header .badge{display:inline-flex;align-items:center;gap:5px;
+  background:var(--blue-light);color:var(--blue);font-size:12px;font-weight:600;
+  padding:3px 11px;border-radius:999px;margin-bottom:8px}
+.site-header h1{font-size:22px;font-weight:700}
+.site-header p{font-size:13px;color:var(--gray-600);margin-top:3px}
+
+/* card */
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--r);padding:22px;margin-bottom:12px}
+
+/* tab bar */
+.tabs{display:flex;gap:6px;margin-bottom:18px}
+.tab{flex:1;padding:9px 6px;border-radius:8px;font-size:13px;font-weight:600;
+  cursor:pointer;border:2px solid var(--gray-200);background:#fff;
+  color:var(--gray-600);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+.tab.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+.badge-num{background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:999px}
+
+/* mode cards */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.mode-card{border:2px solid var(--gray-200);border-radius:var(--r);padding:16px 10px;
+  text-align:center;cursor:pointer;transition:all .15s;background:#fff}
+.mode-card:hover{border-color:var(--blue);background:var(--blue-light)}
+.mode-card .icon{font-size:28px;margin-bottom:8px}
+.mode-card .name{font-size:13px;font-weight:700;margin-bottom:4px}
+.mode-card .desc{font-size:11px;color:var(--gray-600);line-height:1.4}
+.mode-card.exam-card:hover,.mode-card.exam-card.sel{border-color:var(--blue);background:var(--blue-light)}
+.mode-card.practice-card:hover,.mode-card.practice-card.sel{border-color:var(--green);background:var(--green-light)}
+.mode-card.review-card:hover,.mode-card.review-card.sel{border-color:var(--purple);background:var(--purple-light)}
+
+/* buttons */
+.btn{padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;
+  cursor:pointer;border:none;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-primary:disabled{opacity:.4;cursor:default}
+.btn-green{background:var(--green);color:#fff}
+.btn-purple{background:var(--purple);color:#fff}
+.btn-outline{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.btn-outline:hover{background:var(--blue-light)}
+.btn-ghost{background:transparent;color:var(--gray-600);border:2px solid var(--gray-200)}
+.btn-ghost:hover{background:var(--gray-100)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:7px 14px;font-size:12px}
+
+/* quiz */
+.quiz-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mode-pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px}
+.mode-pill.exam{background:var(--blue-light);color:var(--blue)}
+.mode-pill.practice{background:var(--green-light);color:var(--green)}
+.mode-pill.review{background:var(--purple-light);color:var(--purple)}
+.wrong-counter{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.wrong-counter.safe{background:var(--green-light);color:var(--green)}
+.wrong-counter.warn{background:var(--orange-light);color:var(--orange)}
+.wrong-counter.danger{background:var(--red-light);color:var(--red)}
+
+.progress-header{display:flex;justify-content:space-between;font-size:12px;color:var(--gray-600);margin-bottom:5px}
+.progress-bar{width:100%;height:5px;background:var(--gray-200);border-radius:999px;overflow:hidden;margin-bottom:18px}
+.progress-fill{height:100%;border-radius:999px;transition:width .3s ease}
+.progress-fill.exam{background:var(--blue)}
+.progress-fill.practice{background:var(--green)}
+.progress-fill.review{background:var(--purple)}
+
+/* sign display */
+.sign-box{display:flex;justify-content:center;margin-bottom:14px}
+.sign-box svg{max-width:120px;max-height:120px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.15))}
+
+.q-num{font-size:11px;font-weight:700;color:var(--gray-400);letter-spacing:.5px;margin-bottom:5px}
+.q-text{font-size:16px;font-weight:600;line-height:1.6;margin-bottom:16px}
+
+.options{display:flex;flex-direction:column;gap:8px}
+.option{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;
+  border:2px solid var(--gray-200);border-radius:var(--r);cursor:pointer;
+  transition:border-color .15s,background .15s;font-size:14px;line-height:1.5;
+  background:#fff;text-align:left;width:100%;color:var(--gray-800)}
+.option:hover:not(:disabled){border-color:var(--blue);background:var(--blue-light)}
+.option .key{width:22px;height:22px;min-width:22px;border-radius:5px;
+  background:var(--gray-100);display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--gray-600);margin-top:1px;
+  transition:background .15s,color .15s;flex-shrink:0}
+.option.correct{border-color:var(--green);background:var(--green-light)}
+.option.correct .key{background:var(--green);color:#fff}
+.option.wrong{border-color:var(--red);background:var(--red-light)}
+.option.wrong .key{background:var(--red);color:#fff}
+.option:disabled{cursor:default}
+
+.exp{margin-top:11px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.7;display:none}
+.exp.show{display:block}
+.exp.ok{background:var(--green-light);color:var(--green);border-left:3px solid var(--green)}
+.exp.bad{background:var(--red-light);color:var(--red);border-left:3px solid var(--red)}
+
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+
+/* result */
+.result-icon{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:28px;margin:0 auto 14px}
+.result-icon.pass{background:var(--green-light)}
+.result-icon.fail{background:var(--red-light)}
+.result-icon.stopped{background:var(--orange-light)}
+.result-icon.done{background:var(--blue-light)}
+.result-score{text-align:center;font-size:42px;font-weight:800;line-height:1;margin-bottom:4px}
+.result-score.pass{color:var(--green)}
+.result-score.fail{color:var(--red)}
+.result-score.done{color:var(--blue)}
+.result-label{text-align:center;font-size:17px;font-weight:700;margin-bottom:5px}
+.result-sub{text-align:center;font-size:13px;color:var(--gray-600);margin-bottom:18px;line-height:1.6}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.stat{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:12px;text-align:center}
+.stat .n{font-size:24px;font-weight:800}
+.stat .l{font-size:11px;color:var(--gray-400);margin-top:2px}
+.result-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.alert-box{border-radius:8px;padding:11px 13px;font-size:13px;line-height:1.6;margin-bottom:14px}
+.alert-orange{background:var(--orange-light);border:1px solid #f6ad55;color:var(--orange)}
+.alert-blue{background:var(--blue-light);border:1px solid #93c5fd;color:var(--blue-dark)}
+
+/* history */
+.h-attempt-header{display:flex;align-items:center;justify-content:space-between;
+  padding:9px 13px;background:var(--gray-100);border-radius:8px;
+  margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--gray-600)}
+.h-attempt-header:first-child{margin-top:0}
+.review-item{border:1px solid var(--gray-200);border-radius:var(--r);padding:15px;margin-bottom:9px;background:#fff}
+.review-item .qt{font-size:11px;font-weight:600;color:var(--gray-400);margin-bottom:4px}
+.review-item .qq{font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.5}
+.review-ans{font-size:13px;padding:7px 10px;border-radius:6px;margin-bottom:5px;
+  display:flex;align-items:flex-start;gap:7px;line-height:1.4}
+.review-ans .dot{width:7px;height:7px;min-width:7px;border-radius:50%;margin-top:4px}
+.review-ans.bad{background:var(--red-light);color:var(--red)}
+.review-ans.bad .dot{background:var(--red)}
+.review-ans.good{background:var(--green-light);color:var(--green)}
+.review-ans.good .dot{background:var(--green)}
+.review-exp{font-size:12px;color:var(--gray-600);margin-top:6px;padding-top:6px;
+  border-top:1px solid var(--gray-200);line-height:1.6}
+.review-sign{display:flex;justify-content:center;margin-bottom:8px}
+.review-sign svg{max-width:70px;max-height:70px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--gray-400);font-size:14px;line-height:1.8}
+
+/* home info row */
+.info-row{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.info-chip{background:var(--gray-100);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--gray-600);display:flex;align-items:center;gap:5px}
+
+[data-screen]{display:none}
+[data-screen].active{display:block}
+@media(max-width:480px){
+  .mode-grid{grid-template-columns:1fr}
+  .card{padding:16px 13px}
+  .q-text{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="site-header">
+  <div class="badge">🚗 California DMV</div>
+  <h1>駕駛知識測驗模擬</h1>
+  <p>聖荷西 · 加州官方題庫 · 含路牌識別</p>
+</div>
+
+<!-- HOME -->
+<div data-screen="home" class="active">
+  <div class="tabs">
+    <button class="tab active" onclick="homeTab('modes')">選擇模式</button>
+    <button class="tab" onclick="homeTab('history')" id="histTab">錯題記錄 <span id="hBadge" class="badge-num" style="display:none"></span></button>
+  </div>
+
+  <div id="paneModes">
+    <div class="mode-grid">
+      <div class="mode-card exam-card" onclick="startMode('exam')">
+        <div class="icon">📋</div>
+        <div class="name">考試模式</div>
+        <div class="desc">模擬真實 DMV<br>錯 7 題即終止</div>
+      </div>
+      <div class="mode-card practice-card" onclick="startMode('practice')">
+        <div class="icon">📚</div>
+        <div class="name">練習模式</div>
+        <div class="desc">無限刷題<br>無終止限制</div>
+      </div>
+      <div class="mode-card review-card" id="reviewCard" onclick="startMode('review')">
+        <div class="icon">🔁</div>
+        <div class="name">錯題溫習</div>
+        <div class="desc">只練習你<br>答錯過的題</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px 18px">
+      <div class="info-row">
+        <div class="info-chip">📋 題庫 <strong id="bankSize">0</strong> 題</div>
+        <div class="info-chip">✅ 答對 30/36 通過</div>
+        <div class="info-chip">🛑 錯 7 題自動終止（考試模式）</div>
+        <div class="info-chip">🖼️ 含路牌識別題</div>
+      </div>
+      <div id="examAttemptsInfo" style="font-size:13px;color:var(--gray-600);margin-top:2px"></div>
+    </div>
+  </div>
+
+  <div id="paneHistory" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <div style="font-size:17px;font-weight:700">所有錯題記錄</div>
+        <div style="font-size:13px;color:var(--gray-600);margin-top:2px" id="histSubtitle"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="clearHistory()">清除記錄</button>
+    </div>
+    <div id="histContent"></div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div data-screen="quiz">
+  <div class="card">
+    <div class="quiz-bar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="mode-pill" id="modePill">考試</span>
+        <span style="font-size:12px;color:var(--gray-600)" id="attemptLabel"></span>
+      </div>
+      <div id="wrongCounter" class="wrong-counter safe" style="display:none">錯誤 0/6</div>
+    </div>
+    <div class="progress-header">
+      <span id="qCounter">第 1 題</span>
+      <span id="qScore">答對 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill exam" id="progressFill" style="width:0%"></div></div>
+    <div class="sign-box" id="signBox" style="display:none"></div>
+    <div class="q-num" id="qNum"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="opts"></div>
+    <div class="exp" id="expBox"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost btn-sm" onclick="exitQuiz()">退出</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextQ()" disabled>下一題 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div data-screen="result">
+  <div class="card" style="text-align:center">
+    <div class="alert-box alert-orange" id="stoppedBanner" style="display:none;text-align:left"></div>
+    <div class="alert-box alert-blue"   id="practiceBanner" style="display:none;text-align:left"></div>
+    <div class="result-icon" id="rIcon"></div>
+    <div class="result-score" id="rScore"></div>
+    <div class="result-label" id="rLabel"></div>
+    <div class="result-sub"   id="rSub"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="n" id="sCorrect">—</div><div class="l">答對</div></div>
+      <div class="stat"><div class="n" id="sWrong">—</div><div class="l">答錯</div></div>
+      <div class="stat"><div class="n" id="sStat3">—</div><div class="l" id="sStat3L">剩餘機會</div></div>
+    </div>
+    <div class="result-actions" id="rActions"></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+<script>
+// ─────────────────────────────────────────────
+// 路牌 SVG 庫
+// ─────────────────────────────────────────────
+const SIGNS = {
+  stop:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="29,5 71,5 95,29 95,71 71,95 29,95 5,71 5,29" fill="#CC1111" stroke="white" stroke-width="5"/><text x="50" y="58" text-anchor="middle" fill="white" font-family="Arial Black,sans-serif" font-size="20" font-weight="900">STOP</text></svg>`,
+
+  yield:`<svg viewBox="0 0 100 88" xmlns="http://www.w3.org/2000/svg"><polygon points="50,2 98,86 2,86" fill="white" stroke="#CC1111" stroke-width="9"/><polygon points="50,20 83,80 17,80" fill="#CC1111"/><text x="50" y="74" text-anchor="middle" fill="white" font-family="Arial Black,sans-serif" font-size="12" font-weight="900">YIELD</text></svg>`,
+
+  speed25:`<svg viewBox="0 0 72 92" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="68" height="88" rx="7" fill="white" stroke="#222" stroke-width="4"/><rect x="8" y="8" width="56" height="76" rx="4" fill="white" stroke="#222" stroke-width="2"/><text x="36" y="30" text-anchor="middle" fill="#222" font-family="Arial,sans-serif" font-size="10" font-weight="bold">SPEED</text><text x="36" y="44" text-anchor="middle" fill="#222" font-family="Arial,sans-serif" font-size="10" font-weight="bold">LIMIT</text><text x="36" y="80" text-anchor="middle" fill="#222" font-family="Arial Black,sans-serif" font-size="38" font-weight="900">25</text></svg>`,
+
+  speed65:`<svg viewBox="0 0 72 92" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="68" height="88" rx="7" fill="white" stroke="#222" stroke-width="4"/><rect x="8" y="8" width="56" height="76" rx="4" fill="white" stroke="#222" stroke-width="2"/><text x="36" y="30" text-anchor="middle" fill="#222" font-family="Arial,sans-serif" font-size="10" font-weight="bold">SPEED</text><text x="36" y="44" text-anchor="middle" fill="#222" font-family="Arial,sans-serif" font-size="10" font-weight="bold">LIMIT</text><text x="36" y="80" text-anchor="middle" fill="#222" font-family="Arial Black,sans-serif" font-size="38" font-weight="900">65</text></svg>`,
+
+  doNotEnter:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="#CC1111" stroke="white" stroke-width="4"/><rect x="16" y="37" width="68" height="26" rx="3" fill="white"/></svg>`,
+
+  wrongWay:`<svg viewBox="0 0 120 72" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="116" height="68" rx="5" fill="#CC1111" stroke="white" stroke-width="4"/><text x="60" y="30" text-anchor="middle" fill="white" font-family="Arial Black,sans-serif" font-size="18" font-weight="900">WRONG</text><text x="60" y="56" text-anchor="middle" fill="white" font-family="Arial Black,sans-serif" font-size="18" font-weight="900">WAY</text></svg>`,
+
+  oneWayRight:`<svg viewBox="0 0 130 60" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="126" height="56" rx="4" fill="#1a1a1a" stroke="white" stroke-width="3"/><text x="50" y="38" text-anchor="middle" fill="white" font-family="Arial Black,sans-serif" font-size="16" font-weight="900">ONE WAY</text><polygon points="100,14 125,30 100,46 100,37 80,37 80,23 100,23" fill="white"/></svg>`,
+
+  railroad:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="#FFCC00" stroke="#333" stroke-width="3"/><text x="28" y="44" text-anchor="middle" fill="#333" font-family="Arial Black,sans-serif" font-size="26" font-weight="900">R</text><text x="72" y="44" text-anchor="middle" fill="#333" font-family="Arial Black,sans-serif" font-size="26" font-weight="900">R</text><line x1="8" y1="50" x2="92" y2="50" stroke="#333" stroke-width="5"/><line x1="38" y1="12" x2="62" y2="88" stroke="#333" stroke-width="5"/><line x1="62" y1="12" x2="38" y2="88" stroke="#333" stroke-width="5"/></svg>`,
+
+  school:`<svg viewBox="0 0 92 104" xmlns="http://www.w3.org/2000/svg"><polygon points="46,3 89,30 89,102 3,102 3,30" fill="#FFFF00" stroke="#333" stroke-width="4"/><text x="46" y="60" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">SCHOOL</text><text x="46" y="76" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">CROSSING</text></svg>`,
+
+  noUTurn:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="white" stroke="#CC1111" stroke-width="4"/><path d="M28,75 L28,42 Q28,20 50,20 Q72,20 72,42 L72,75" fill="none" stroke="#222" stroke-width="8" stroke-linecap="round"/><polygon points="72,58 62,75 82,75" fill="#222"/><line x1="15" y1="18" x2="85" y2="82" stroke="#CC1111" stroke-width="7"/></svg>`,
+
+  noPassing:`<svg viewBox="0 0 110 80" xmlns="http://www.w3.org/2000/svg"><polygon points="2,3 108,40 2,77" fill="#FFCC00" stroke="#333" stroke-width="3"/><text x="52" y="34" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="9" font-weight="bold">NO</text><text x="52" y="46" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="9" font-weight="bold">PASSING</text><text x="52" y="58" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="9" font-weight="bold">ZONE</text></svg>`,
+
+  slippery:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FFCC00" stroke="#333" stroke-width="3"/><text x="50" y="40" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="9">SLIPPERY</text><text x="50" y="53" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="9">WHEN</text><text x="50" y="66" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="9">WET</text></svg>`,
+
+  pedestrian:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FFCC00" stroke="#333" stroke-width="3"/><circle cx="50" cy="30" r="7" fill="#333"/><line x1="50" y1="37" x2="50" y2="62" stroke="#333" stroke-width="5"/><line x1="50" y1="45" x2="38" y2="57" stroke="#333" stroke-width="4"/><line x1="50" y1="45" x2="62" y2="57" stroke="#333" stroke-width="4"/><line x1="50" y1="62" x2="40" y2="78" stroke="#333" stroke-width="4"/><line x1="50" y1="62" x2="60" y2="78" stroke="#333" stroke-width="4"/></svg>`,
+
+  mergeDiamond:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FFCC00" stroke="#333" stroke-width="3"/><line x1="50" y1="20" x2="50" y2="80" stroke="#333" stroke-width="4"/><line x1="30" y1="40" x2="50" y2="25" stroke="#333" stroke-width="4"/><line x1="70" y1="40" x2="50" y2="25" stroke="#333" stroke-width="4"/><polygon points="50,75 44,62 56,62" fill="#333"/></svg>`,
+
+  construction:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FF7A00" stroke="#333" stroke-width="3"/><text x="50" y="46" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">ROAD</text><text x="50" y="59" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">WORK</text><text x="50" y="72" text-anchor="middle" fill="#333" font-family="Arial,sans-serif" font-size="10" font-weight="bold">AHEAD</text></svg>`,
+
+  noRightTurn:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="white" stroke="#CC1111" stroke-width="4"/><path d="M35,72 L35,40 Q35,25 52,25 L65,25" fill="none" stroke="#222" stroke-width="7" stroke-linecap="round"/><polygon points="58,18 72,28 58,38" fill="#222"/><line x1="15" y1="18" x2="85" y2="82" stroke="#CC1111" stroke-width="7"/></svg>`,
+
+  signalAhead:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FFCC00" stroke="#333" stroke-width="3"/><rect x="40" y="26" width="20" height="48" rx="4" fill="#333"/><circle cx="50" cy="36" r="6" fill="#CC1111"/><circle cx="50" cy="50" r="6" fill="#FFCC00" stroke="#555" stroke-width="1"/><circle cx="50" cy="64" r="6" fill="#00AA44"/></svg>`,
+
+  curveRight:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FFCC00" stroke="#333" stroke-width="3"/><path d="M45,78 L45,50 Q45,25 65,25" fill="none" stroke="#333" stroke-width="7" stroke-linecap="round"/><polygon points="58,18 72,28 58,38" fill="#333"/></svg>`,
+
+  dividedHwyEnds:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="50,3 97,50 50,97 3,50" fill="#FFCC00" stroke="#333" stroke-width="3"/><line x1="35" y1="78" x2="50" y2="28" stroke="#333" stroke-width="5"/><line x1="65" y1="78" x2="50" y2="28" stroke="#333" stroke-width="5"/></svg>`,
+
+  keepRight:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="96" height="96" rx="8" fill="white" stroke="#CC1111" stroke-width="4"/><polygon points="58,20 88,50 58,80 58,65 15,65 15,35 58,35" fill="#CC1111"/></svg>`,
+
+  handicap:`<svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="76" height="96" rx="6" fill="#1a56db"/><circle cx="40" cy="22" r="9" fill="white"/><path d="M33,33 L33,58 L24,75 L32,75 L40,60 L48,75 L56,75 L47,58 L47,48 L56,48 L56,40 L47,40 L47,33Z" fill="white"/></svg>`,
+
+  noParking:`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="47" fill="white" stroke="#CC1111" stroke-width="4"/><text x="50" y="62" text-anchor="middle" fill="#1a56db" font-family="Arial Black,sans-serif" font-size="48" font-weight="900">P</text><line x1="15" y1="18" x2="85" y2="82" stroke="#CC1111" stroke-width="7"/></svg>`,
+
+  hoaDiamond:`<svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="96" height="76" rx="5" fill="white" stroke="#222" stroke-width="3"/><polygon points="50,12 78,40 50,68 22,40" fill="white" stroke="#333" stroke-width="3"/><text x="50" y="46" text-anchor="middle" fill="#333" font-family="Arial Black,sans-serif" font-size="26" font-weight="900">◆</text></svg>`,
+};
+
+// ─────────────────────────────────────────────
+// 題庫（含路牌題）
+// ─────────────────────────────────────────────
+const QB = [
+// ── 路牌識別題 ──────────────────────────────
+{q:"此標誌代表什麼意思？",signKey:"stop",opts:["完全停車，確認安全後通行","慢速通行，注意行人","禁止進入，請繞行"],ans:0,
+  exp:"八角形紅底白字「STOP」=停車標誌，必須完全停車，讓行後才可通行。"},
+{q:"此標誌代表什麼意思？",signKey:"yield",opts:["完全停車","減速讓行，必要時停車","禁止通行"],ans:1,
+  exp:"倒三角讓行標誌（YIELD）：減速並讓橫向交通先行，非必要時無需完全停車。"},
+{q:"此路牌表示此路段速限為：",signKey:"speed25",opts:["時速 25 英里","時速 25 公里","最低速限 25 英里"],ans:0,
+  exp:"白色矩形速限牌（SPEED LIMIT 25）代表此路段最高速限為時速 25 英里，常見於學校區域。"},
+{q:"此路牌表示此路段速限為：",signKey:"speed65",opts:["時速 65 英里","時速 65 公里","建議速度 65 英里"],ans:0,
+  exp:"SPEED LIMIT 65 代表最高速限時速 65 英里，常見於加州大多數高速公路。"},
+{q:"此標誌代表什麼意思？",signKey:"doNotEnter",opts:["前方道路施工中","禁止進入此路段","前方為單行道"],ans:1,
+  exp:"紅圓白橫條為「禁止進入」（Do Not Enter）標誌，表示不得進入該路段，通常設於單行道逆向入口。"},
+{q:"此標誌代表什麼意思？",signKey:"wrongWay",opts:["您走錯路了，請掉頭","禁止行駛此路段","前方為死路"],ans:0,
+  exp:"「WRONG WAY」表示您正朝錯誤方向行駛，必須立即安全地停車並掉頭。"},
+{q:"此標誌代表什麼意思？",signKey:"oneWayRight",opts:["此路為單行道，車輛只能向右行駛","此路允許雙向行駛","右轉限制標誌"],ans:0,
+  exp:"「ONE WAY」配箭頭表示單行道，車輛只能朝箭頭方向行駛。"},
+{q:"圓形黃底黑色 X 加兩個 R 的標誌代表：",signKey:"railroad",opts:["前方有鐵路平交道","前方有圓環路口","施工區域標誌"],ans:0,
+  exp:"此為鐵路平交道預警標誌。接近時應減速，並準備在閃爍燈號或柵欄放下時停車。"},
+{q:"五邊形（稜形上尖下方）黃色標誌通常代表：",signKey:"school",opts:["學校區域或學童穿越","農業區域標誌","前方有橋樑"],ans:0,
+  exp:"五邊形黃色（或黃綠色）標誌專用於學校或學童穿越區域，提醒駕駛人減速注意兒童。"},
+{q:"此標誌代表什麼意思？",signKey:"noUTurn",opts:["禁止 U 形迴轉","禁止左轉","禁止右轉"],ans:0,
+  exp:"圓形內有 U 形迴轉箭頭加紅斜線，代表此路段禁止 U 形迴轉。"},
+{q:"此三角旗形標誌代表什麼意思？",signKey:"noPassing",opts:["禁止超車區域的開始","前方道路狹窄","此路為單行道"],ans:0,
+  exp:"三角旗形（pennant 形）標誌設置於道路左側，代表「禁止超車區」的開始。"},
+{q:"黃色菱形內寫有「SLIPPERY WHEN WET」代表：",signKey:"slippery",opts:["潮濕時路面易打滑，需謹慎減速","此路段限速較低","前方有積水路段"],ans:0,
+  exp:"「濕滑警告」標誌提醒駕駛人在雨天或路面潮濕時特別減速，避免打滑失控。"},
+{q:"此黃色菱形標誌代表什麼意思？",signKey:"pedestrian",opts:["前方有行人穿越區，需注意行人","前方為學校區域","前方道路施工中"],ans:0,
+  exp:"黃色菱形行人標誌提醒駕駛人前方路段有行人穿越活動，需減速謹慎行駛。"},
+{q:"橙色菱形標誌代表：",signKey:"construction",opts:["前方有道路工程或施工","前方有緊急狀況","前方為環保保護區"],ans:0,
+  exp:"橙色標誌（含菱形）專用於施工或道路工程區域，提醒駕駛人前方路段有工程人員或設備。"},
+{q:"此圓形標誌代表什麼意思？",signKey:"noRightTurn",opts:["禁止右轉","建議由右轉繞行","前方右側車道關閉"],ans:0,
+  exp:"圓形白底，內有右轉箭頭加紅斜線，代表此路口禁止右轉。"},
+{q:"黃色菱形中畫有交通燈圖案，代表：",signKey:"signalAhead",opts:["前方有交通號誌","此路段燈號故障","前方為受管制路口"],ans:0,
+  exp:"此為「前方有交通號誌」的警告標誌，提醒駕駛人注意即將遇到交通燈控制的路口。"},
+{q:"此標誌代表什麼意思？",signKey:"keepRight",opts:["保持靠右行駛","下一出口在右側","前方為單行道右轉"],ans:0,
+  exp:"「Keep Right」（保持靠右）標誌通常設置於中央分隔島前方，指示駕駛人保持靠右行駛。"},
+{q:"此藍底白輪椅標誌代表：",signKey:"handicap",opts:["殘障人士停車位","前方設有無障礙設施","此路段速限較低"],ans:0,
+  exp:"藍色輪椅標誌代表殘障停車位，必須持有效殘障停車許可牌或殘障車牌才可停放。"},
+{q:"此標誌代表什麼意思？",signKey:"noParking",opts:["禁止停車","停車限制 30 分鐘","此處為付費停車區"],ans:0,
+  exp:"圓形內有字母 P 加紅斜線，代表禁止停車（No Parking）。"},
+{q:"此標誌代表什麼意思？",signKey:"curveRight",opts:["前方有右彎，請減速","前方可右轉","前方為 T 形路口"],ans:0,
+  exp:"黃色菱形內有向右彎曲箭頭，代表前方道路有右彎，提醒駕駛人提前減速。"},
+{q:"此黃色菱形標誌代表什麼意思？",signKey:"dividedHwyEnds",opts:["前方分隔道路結束，即將進入雙向道路","前方道路分叉","前方需靠左行駛"],ans:0,
+  exp:"「分隔公路終止」標誌代表前方中央分隔帶即將結束，需注意即將有對向來車。"},
+
+// ── 速限與基本規定 ──────────────────────────
+{q:"在學校區域，當有兒童在場時，最高速限為：",
+ opts:["時速 15 英里","時速 25 英里","時速 35 英里"],ans:0,
+ exp:"學校區域基本速限 25 英里/小時，兒童在場且穿越時降至 15 英里/小時。"},
+{q:"在住宅區，未另行標示的預設最高速限為：",
+ opts:["時速 15 英里","時速 25 英里","時速 35 英里"],ans:1,
+ exp:"住宅區預設最高速限時速 25 英里，除非另有標示。"},
+{q:"在未標示速限的雙向（無分隔）公路上，最高速限為：",
+ opts:["時速 55 英里","時速 65 英里","時速 70 英里"],ans:0,
+ exp:"加州基本速限法規定，未另行標示的雙向無分隔公路最高速限時速 55 英里。"},
+{q:"加州大多數高速公路的最高速限為：",
+ opts:["時速 55 英里","時速 65 英里","時速 70 英里"],ans:1,
+ exp:"大多數加州高速公路最高速限時速 65 英里；部分偏遠路段可標示 70 英里。"},
+{q:"拖曳拖車的車輛在大多數加州公路上的最高速限為：",
+ opts:["時速 45 英里","時速 55 英里","時速 65 英里"],ans:1,
+ exp:"拖曳拖車的車輛在大多數公路上最高速限時速 55 英里。"},
+{q:"加州「基本速限法」的含義是：",
+ opts:["任何時候都必須以標示速限行駛","絕不可超過當前路況下安全的速度","速限只在尖峰時段適用"],ans:1,
+ exp:"基本速限法要求在當前路況下安全的速度行駛，必要時應低於標示速限。"},
+{q:"在合法速限下，您仍可能因超速而被罰款嗎？",
+ opts:["不可能，遵守速限即合法","可以，若路況要求更低速度","只有在學校區域才有此例外"],ans:1,
+ exp:"依基本速限法，即使在速限以下行駛，若路況要求更低速度（如能見度差），仍可被罰款。"},
+
+// ── 跟車距離 ──────────────────────────────
+{q:"在良好路況下，高速公路的最短建議跟車距離為：",
+ opts:["1 秒","2 秒","3 秒"],ans:2,
+ exp:"加州建議良好路況至少保持 3 秒跟車距離，惡劣天氣或高速時增至 4 秒以上。"},
+{q:"開車時應至少向前方多遠處掃視路面？",
+ opts:["3 至 4 秒","5 至 6 秒","10 至 15 秒"],ans:2,
+ exp:"應至少掃視前方 10～15 秒（市區約一個街區，高速約 1/4 英里），以便提早發現危險。"},
+{q:"如何保持車輛周圍足夠的空間？",
+ opts:["行駛於其他車輛的盲區","縮短與前車的距離","避免與其他車輛並排行駛"],ans:2,
+ exp:"盡量避免在其他車輛旁邊停留，讓自己有空間可應對緊急情況。"},
+
+// ── 停車方向 ──────────────────────────────
+{q:"在有路緣石的下坡路段平行停車時，前輪應轉向：",
+ opts:["朝向路緣石（向右）","遠離路緣石（向左）","保持直行"],ans:0,
+ exp:"面向下坡有路緣石停車：前輪朝向路緣石。若煞車失靈，路緣石可止住車輛。"},
+{q:"在有路緣石的上坡路段停車時，前輪應轉向：",
+ opts:["朝向路緣石（向右）","遠離路緣石（向左）","保持直行"],ans:1,
+ exp:"面向上坡有路緣石停車：前輪遠離路緣石（向左）。若車輛後溜，路緣石可將其止住。"},
+{q:"在無路緣石的下坡路段停車時，前輪應轉向：",
+ opts:["向右，朝向路邊","向左，遠離路邊","保持直行"],ans:0,
+ exp:"無路緣石面向下坡停車：前輪向右朝路邊，若車輛溜動會朝路邊而非衝入車道。"},
+
+// ── 路緣石顏色 ──────────────────────────────
+{q:"紅色路緣石代表：",
+ opts:["任何時候都不得停車、站立或停放","不得停放，但可短暫停留","停車限制 15 分鐘"],ans:0,
+ exp:"紅色路緣石：任何時候都不得停車、站立或停放，連短暫接送乘客也不行。"},
+{q:"黃色路緣石代表：",
+ opts:["殘障停車位","僅限商業裝卸，且通常限時停車","停車限制 30 分鐘"],ans:1,
+ exp:"黃色路緣石通常為商業裝卸區，司機可短暫停留但需留在車旁，具體規定視標示而定。"},
+{q:"藍色路緣石代表停車位保留給：",
+ opts:["警察車輛","持殘障識別牌或殘障車牌者","政府車輛"],ans:1,
+ exp:"藍色路緣石為殘障停車位，必須展示有效殘障停車許可牌或殘障車牌。"},
+{q:"白色路緣石代表：",
+ opts:["任何時候都不得停車","僅可短暫停留以接送乘客或投遞郵件","僅限電動車"],ans:1,
+ exp:"白色路緣石：僅可短暫停留以接送乘客或投遞郵件，不得停放或離開車輛。"},
+{q:"綠色路緣石代表：",
+ opts:["禁止停車","停車限制在標示的時間內","持許可證的車輛不限時停車"],ans:1,
+ exp:"綠色路緣石表示限時停車，最長停車時間標示於附近標誌或路緣石上。"},
+{q:"距離消防栓多少英尺範圍內不得停車？",
+ opts:["10 英尺","15 英尺","20 英尺"],ans:1,
+ exp:"加州法律禁止在消防栓 15 英尺範圍內停車，以確保消防人員能迅速使用。"},
+{q:"距離路口人行穿越道多少英尺內不得停車？",
+ opts:["15 英尺","20 英尺","25 英尺"],ans:1,
+ exp:"在路口人行穿越道 20 英尺範圍內不得停車，保持穿越道淨空。"},
+
+// ── 酒駕 ──────────────────────────────────
+{q:"21 歲以上駕駛人 BAC 達多少時依法構成酒駕？",
+ opts:[".04%",".08%",".10%"],ans:1,
+ exp:"21 歲以上 BAC 達 .08% 或以上即構成酒駕（DUI）；商業駕駛標準為 .04%。"},
+{q:"加州對 21 歲以下駕駛人的酒駕 BAC 標準為：",
+ opts:[".01%",".05%",".08%"],ans:0,
+ exp:"加州對未滿 21 歲駕駛人實施零容忍，BAC 達 .01% 即構成酒駕。"},
+{q:"加州的 DUI 法律適用於：",
+ opts:["僅限酒精","僅限藥物","酒精和藥物均適用"],ans:2,
+ exp:"加州 DUI 法律同時適用於酒精和藥物（包括處方藥）。"},
+{q:"首次酒駕（DUI）定罪後，加州駕照將被吊銷至少：",
+ opts:["3 個月","6 個月","1 年"],ans:1,
+ exp:"首次酒駕定罪將導致駕照吊銷至少 6 個月至 1 年，累犯期間更長。"},
+
+// ── 行人與腳踏車 ──────────────────────────
+{q:"行人開始穿越您前方的道路時，您應該：",
+ opts:["鳴喇叭並謹慎通行","等行人完全走出人行穿越道","慢慢通行"],ans:1,
+ exp:"行人在人行穿越道有絕對優先權，必須等行人完全走出穿越道才能通行。"},
+{q:"持白手杖或導盲犬的視障行人正在穿越時，您必須：",
+ opts:["鳴喇叭提醒他們","減速並準備停車","完全讓行，等他們回到人行道"],ans:2,
+ exp:"必須對視障行人完全禮讓，等待他們完全穿越後才可繼續行駛。"},
+{q:"騎自行車者在加州道路上享有的路權：",
+ opts:["少於機動車輛","與機動車輛相同","僅限於自行車道內"],ans:1,
+ exp:"自行車手享有與機動車輛相同的路權和義務。"},
+{q:"與摩托車共享道路時，您應該：",
+ opts:["與摩托車共用同一車道","給予摩托車完整的車道寬度","因其較小可跟近"],ans:1,
+ exp:"摩托車有權使用完整的車道，禁止試圖與摩托車共用同一車道。"},
+
+// ── 緊急車輛 ──────────────────────────────
+{q:"當緊急車輛開啟警示燈和警報器接近時，您應該：",
+ opts:["加速讓出道路","靠右側停車","停在原車道"],ans:1,
+ exp:"必須靠路右邊停車，等緊急車輛通過後才可繼續行駛。"},
+{q:"加州「讓道法」（Move Over Law）要求：",
+ opts:["讓高速公路合流車輛先行","遇停有閃光燈的緊急或維修車輛，向外換一車道或減速至 50 英里/小時","超越腳踏車前先換道"],ans:1,
+ exp:"遇路邊停有閃光燈的緊急、拖吊或公路維修車輛，必須向外側換一車道，若無法換道則減速至時速 50 英里。"},
+{q:"當停在路邊的校車閃爍紅色警示燈並伸出停車臂時，您必須停車嗎？",
+ opts:["只有在巴士後方才需要","雙向道路兩側車輛均須停車（有實體分隔帶者除外）","只有同側車輛須停車"],ans:1,
+ exp:"校車啟動閃紅燈時，雙向道路兩側車輛均須停車；有實體中央分隔帶的道路上，只有校車後方車輛須停車。"},
+{q:"哪類車輛必須在所有鐵路平交道前停車，不論號誌是否啟動？",
+ opts:["機車","校車及載有乘客的巴士","所有超過 5,000 磅的車輛"],ans:1,
+ exp:"校車及載有乘客的巴士在所有鐵路平交道前必須停車，無論號誌是否啟動。"},
+{q:"接近閃爍紅燈的鐵路平交道時，您必須：",
+ opts:["停車察看確認安全後通行","在距最近鐵軌至少 15 英尺處停車等待","加速快速通過"],ans:1,
+ exp:"當鐵路平交道出現閃爍燈號或柵欄放下時，必須在距最近鐵軌至少 15 英尺處停車。"},
+
+// ── 超車與黃線 ──────────────────────────────
+{q:"在什麼情況下可以跨越雙實黃線？",
+ opts:["超越行駛緩慢的車輛","向左轉入車道、私人道路或巷弄","確認安全可超車時"],ans:1,
+ exp:"雙實黃線不可用於超車，但可以跨越以向左轉入車道、私人道路或巷弄。"},
+{q:"在什麼情況下可以從右側超越前車？",
+ opts:["前車正在左轉且右側有足夠空間","左車道壅塞時任何時候","從右側超車永遠違法"],ans:0,
+ exp:"只有在前車正在或即將左轉，且右側有足夠空間時，才可從右側超越。"},
+{q:"在高速公路上，如果錯過了出口，您應該：",
+ opts:["在路肩倒車","繼續行駛到下一個出口","停車等待交通淨空"],ans:1,
+ exp:"在高速公路倒車是違法且危險的行為，應繼續至下一個出口再折返。"},
+
+// ── 路口與讓行 ──────────────────────────────
+{q:"在無任何標誌或號誌的路口，您必須讓行於：",
+ opts:["左方來車","右方來車","較大型的車輛"],ans:1,
+ exp:"在無控制路口，兩輛車同時到達時，右方來車享有優先通行權。"},
+{q:"通過圓環（迴旋路口）的正確方式為：",
+ opts:["讓進入的車輛先行","讓已在圓環內行駛的車輛先行","不論交通狀況一律停車"],ans:1,
+ exp:"在圓環中，已在圓環內行駛的車輛享有優先權，進入車輛必須禮讓。"},
+{q:"在綠燈時左轉，您必須讓行於：",
+ opts:["任何人都不需要，綠燈即可通行","對向來車及路口行人","只讓行人"],ans:1,
+ exp:"綠燈（非綠色箭頭）左轉時，必須禮讓對向直行車輛及正在穿越的行人。"},
+{q:"紅燈時右轉，您必須：",
+ opts:["減速並讓行後即可轉","完全停車，再禮讓橫向交通和行人後右轉","打燈等 3 秒後轉"],ans:1,
+ exp:"紅燈右轉必須先完全停車，確認無行人及橫向來車後方可轉彎，除非標誌禁止紅燈右轉。"},
+{q:"看到「讓行」標誌，您必須：",
+ opts:["完全停車後再通行","減速並讓橫向交通先行，必要時停車","若無車可見則保持速度"],ans:1,
+ exp:"讓行標誌：減速並做好停車準備，讓橫向交通和行人先行，非必要時無需完全停車。"},
+{q:"您停在紅燈前，一名警察揮手示意您通行，您應該：",
+ opts:["等待燈號變綠","服從警察的指示通行","先鳴喇叭引起注意"],ans:1,
+ exp:"交通警察的指揮權高於交通號誌，必須服從警察的指示。"},
+{q:"即使燈號為綠色，若前方路口已壅塞，您應該：",
+ opts:["快速通過路口","停在停車線前，等到路口淨空再通行","按喇叭催促前方車輛"],ans:1,
+ exp:"加州法律禁止在路口停車阻塞交通，即使在綠燈下，若路口壅塞也不得進入。"},
+
+// ── 號誌規則 ──────────────────────────────
+{q:"閃爍的黃色交通燈號代表：",
+ opts:["完全停車後再通行","小心謹慎通行","讓所有車輛先行"],ans:1,
+ exp:"閃黃燈：減速並小心通行，不需完全停車。"},
+{q:"閃爍的紅色燈號，應與哪個標誌的規則相同？",
+ opts:["讓行標誌","停車標誌","黃色警示燈"],ans:1,
+ exp:"閃爍紅燈與停車標誌相同：必須完全停車，確認安全後再通行。"},
+{q:"綠色箭頭號誌代表：",
+ opts:["謹慎轉彎，需禮讓對向來車","受保護的轉彎，可安全朝箭頭方向行進","前方道路暢通可加速"],ans:1,
+ exp:"綠色箭頭是受保護號誌，對向車輛已被攔停，可安全朝箭頭方向行駛。"},
+{q:"若交通號誌燈完全故障不運作，您必須：",
+ opts:["當作綠燈正常通行","停車讓行，視同四向停車標誌","轉換其他路線"],ans:1,
+ exp:"當交通號誌故障時，該路口視同四向停車，所有車輛均須停車讓行。"},
+
+// ── 大燈與天氣 ──────────────────────────────
+{q:"依法，大燈必須在以下時間開啟：",
+ opts:["日落後 30 分鐘至日出前 30 分鐘","日落後 1 小時至日出前 1 小時","只在天黑時"],ans:0,
+ exp:"加州法律要求在日落後 30 分鐘至日出前 30 分鐘期間開啟大燈。"},
+{q:"除夜間外，以下何種情況也必須開啟大燈？",
+ opts:["下雨、起霧或能見度不足 1,000 英尺時","只有在濃霧中","只有使用雨刷時"],ans:0,
+ exp:"能見度因天氣降至 1,000 英尺以下，或使用雨刷時，都必須開啟大燈。"},
+{q:"在霧中行駛時，應使用：",
+ opts:["遠光燈（High Beam）","近光燈（Low Beam）","僅開停車燈"],ans:1,
+ exp:"在霧中應使用近光燈，遠光燈會被霧中水珠反射反而降低能見度。"},
+{q:"夜間行駛時對向車輛使用遠光燈，您應該：",
+ opts:["也打開遠光燈回應","視線轉向道路右側邊緣","停車等對方通過"],ans:1,
+ exp:"被對向遠光燈眩目時，視線轉向道路右側邊緣，既能保持在車道內又能避免直視光源。"},
+{q:"在雨天溼路行駛時，應如何調整車速？",
+ opts:["提高時速 5 至 10 英里","降低時速 5 至 10 英里","保持一般速度"],ans:1,
+ exp:"濕路會降低輪胎抓地力，應降低時速 5 至 10 英里並增加跟車距離。"},
+
+// ── 手機與安全帶 ──────────────────────────
+{q:"以下關於加州開車時使用手機的規定，何者正確？",
+ opts:["紅燈停車時允許傳訊息","所有駕駛在任何時候均禁止手持使用","18 歲以上可使用免持裝置傳訊息"],ans:1,
+ exp:"加州法律禁止所有駕駛在任何時候手持使用手機，包括停在紅燈時。"},
+{q:"加州關於兒童安全座椅的規定：",
+ opts:["未滿 8 歲或身高不足 4 英尺 9 英寸的兒童，必須在後座使用兒童安全座椅","只有嬰兒才需要兒童安全座椅","高速公路上才需要使用"],ans:0,
+ exp:"未滿 8 歲或身高不足 4 英尺 9 英寸的兒童，必須在後座使用符合聯邦標準的兒童安全座椅。"},
+{q:"若車輛配有氣囊，您必須：",
+ opts:["小孩可坐前座，氣囊提供額外保護","仍然必須繫上安全帶","只有後座乘客才需繫安全帶"],ans:1,
+ exp:"氣囊是補充設計，不能取代安全帶，所有乘客都必須繫上安全帶。"},
+
+// ── 緊急與打滑 ──────────────────────────────
+{q:"在濕滑路面上開始打滑時，您應該：",
+ opts:["猛踩煞車並保持直行","鬆開油門並轉向打滑的方向","加速恢復抓地力"],ans:1,
+ exp:"車輛打滑時，鬆開油門並輕輕轉向車尾滑動的方向（順著打滑），切勿急踩煞車。"},
+{q:"如果行駛途中感到疲倦睏意，您應該：",
+ opts:["打開窗戶並調高音量","安全停靠路旁休息","喝咖啡並加快速度"],ans:1,
+ exp:"應對疲勞駕駛的唯一真正方法是睡眠，請安全停靠路旁休息或換人駕駛。"},
+{q:"如果您的車在高速公路上拋錨，應該：",
+ opts:["停在中央分隔帶","盡量將車移到路肩並開啟危險警示燈","待在車道內等待救援"],ans:1,
+ exp:"盡量將車輛移至路右側，開啟危險警示燈，遠離交通等待救援。"},
+{q:"若煞車因涉水而失效，您應該：",
+ opts:["立即大力踩煞車","輕輕交替踩油門和煞車使其乾燥","靠邊停車等煞車晾乾"],ans:1,
+ exp:"涉水後可輕輕踩煞車（產生摩擦熱量）使其乾燥恢復功能。"},
+{q:"防止一氧化碳中毒的最佳方法是：",
+ opts:["停車時關閉所有通風孔","定期檢查車輛的排氣系統","行駛時保持車窗關閉"],ans:1,
+ exp:"定期檢查並維修排氣系統可防止廢氣滲入車內，永遠不要在密閉空間怠速。"},
+
+// ── 共乘、車道、轉彎 ──────────────────────
+{q:"何時可以行駛於共乘車道（HOV/菱形車道）？",
+ opts:["高速公路壅塞時的任何時候","車內乘員達到標示最低人數時","僅在尖峰時段"],ans:1,
+ exp:"HOV 車道要求車內達到標示最低乘員數（通常 2 人以上），部分電動車可憑特別許可免受此限。"},
+{q:"在高速公路上變換車道，正確的做法是：",
+ opts:["移動後再打燈","打燈、確認後視鏡及盲點後，再平穩移動","只確認移動方向那一側後視鏡"],ans:1,
+ exp:"正確順序：先打燈，再確認所有後視鏡並扭頭查看盲點，確認安全後才平穩移入新車道。"},
+{q:"在轉彎或變換車道前，至少提前多遠打方向燈？",
+ opts:["50 英尺","100 英尺","200 英尺"],ans:1,
+ exp:"加州規定在轉彎前至少提前 100 英尺打方向燈，高速公路上應提前更多。"},
+{q:"從多車道單行道向左轉，應從哪個車道出發？",
+ opts:["最右側車道","中間車道","最左側車道"],ans:2,
+ exp:"從單行道左轉時，應從最左側車道出發，並轉入新道路的最左側車道。"},
+{q:"您可以在哪些情況下行駛自行車道？",
+ opts:["要超越慢車時","在距路口 200 英尺內準備右轉時","自行車道無人使用時"],ans:1,
+ exp:"只有在距路口 200 英尺範圍內準備右轉時，才可進入自行車道行駛。"},
+{q:"離開高速公路需要減速時，正確做法是：",
+ opts:["在高速公路主線上先減速再駛出","以高速公路速度駛入出口道，再在減速車道上降速","盡可能保持高速，最後才急踩煞車"],ans:1,
+ exp:"應以高速公路速度駛入出口道，然後在減速車道上逐漸降速，避免在主線上煞車。"},
+
+// ── 大型車輛 ──────────────────────────────
+{q:"與大型卡車共享道路時，應避免行駛在：",
+ opts:["卡車前方","卡車的盲區（No-Zone）","距卡車後方 3 秒以上"],ans:1,
+ exp:"大型卡車在正前方、正後方及兩側都有大面積盲區（No-Zone）。若看不到司機的後視鏡，司機也看不到您。"},
+{q:"倒車是一種：",
+ opts:["只允許在停車場執行的動作","需要全神貫注的操作","可以完全依賴後視鏡完成的操作"],ans:1,
+ exp:"倒車需要全神貫注，必須扭頭確認後方，不能單純依賴後視鏡。"},
+
+// ── DMV 行政規定 ──────────────────────────
+{q:"賣出或轉讓車輛後，必須在幾個工作天內通知 DMV？",
+ opts:["5 個工作天","10 個工作天","30 天"],ans:0,
+ exp:"出售或轉讓車輛後須在 5 個工作天內通知 DMV，以保護自己免受後續法律責任。"},
+{q:"地址變更後，必須在多少天內通知 DMV？",
+ opts:["5 天","10 天","30 天"],ans:1,
+ exp:"加州駕駛人搬家後必須在 10 天內通知 DMV 地址變更。"},
+{q:"駕照過期後，您可以繼續合法駕駛嗎？",
+ opts:["可以，最多 30 天","可以，最多 3 個月","不行，駕照一旦過期即不得駕駛"],ans:2,
+ exp:"加州法律規定，駕照過期後不得繼續駕駛，必須立即更新駕照。"},
+{q:"未向 DMV 申報交通事故，可能導致：",
+ opts:["小額罰款","駕照被吊銷","車輛被沒收"],ans:1,
+ exp:"涉及人員傷亡或超過 $1,000 財物損失的事故，必須在 10 天內向 DMV 申報，未申報可能導致駕照被吊銷。"},
+{q:"高速公路上拋錨的車輛，主管機關可在停放超過多久後拖走？",
+ opts:["30 分鐘","2 小時","4 小時"],ans:2,
+ exp:"加州法律允許主管機關在車輛於高速公路停放超過 4 小時後予以拖走。"},
+
+// ── 其他安全概念 ──────────────────────────
+{q:"為了控制車輛，最重要的是：",
+ opts:["身體前傾專注看路","盡可能雙手握住方向盤","一腳輕放在煞車踏板上"],ans:1,
+ exp:"雙手握住方向盤能讓您對突發狀況做出最快速、最準確的反應。"},
+{q:"「安全區」（Safety Zone）指的是：",
+ opts:["高速公路匝道旁的緊急停車帶","道路中央分隔帶","為行人設立的保護空間"],ans:2,
+ exp:"安全區是為行人劃設的特定保護區域（如路島），車輛不得進入。"},
+{q:"在工作區域（Work Zone）內傷害公路工人，最高罰款為：",
+ opts:["$1,000","$2,000","$5,000"],ans:1,
+ exp:"在加州工作區域內傷害公路工人可處最高 $2,000 罰款，並可能面臨刑事指控。"},
+{q:"您應該在何時調整後視鏡和兩側後照鏡？",
+ opts:["只在夜間駕駛時","上車出發前","行駛中以保持警覺"],ans:1,
+ exp:"始終在開車前調整好所有鏡子，行駛中調整後視鏡十分危險且分散注意力。"},
+{q:"道路上的白色菱形標示（◆）代表：",
+ opts:["緊急車道","共乘車道（HOV 車道）","可逆行車道"],ans:1,
+ exp:"路面白色菱形標示劃定高乘載車道（HOV），車內需有最低規定乘員數方可使用。"},
+{q:"車胎最低胎紋深度要求為：",
+ opts:["至少 1/32 英寸","至少 2/32 英寸","至少 4/32 英寸"],ans:0,
+ exp:"加州法律規定車胎胎紋深度至少 1/32 英寸，低於此標準即不合法。"},
+
+// ── 財務責任 / 保險 ──
+{q:"加州法律要求駕駛人最低應投保的責任險金額（單人傷亡）為：",
+ opts:["$10,000","$15,000","$25,000"],ans:1,
+ exp:"加州最低責任險要求：單人傷亡 $15,000、一次事故傷亡 $30,000、財損 $5,000（15/30/5）。"},
+{q:"什麼是「SR-22 表格」？",
+ opts:["加州駕照申請表","保險公司向 DMV 提交的財務責任證明","車輛登記更新申請"],ans:1,
+ exp:"SR-22 是保險公司向 DMV 出具的財務責任證明，通常在嚴重違規或未保險事故後被要求提交。"},
+{q:"若您無法提供汽車保險證明，警察可能：",
+ opts:["只給予口頭警告","扣押您的車輛並開罰單","要求您立即購買保險"],ans:1,
+ exp:"在加州，無法提供保險證明屬違法，警察可扣押車輛、吊銷牌照並開出高額罰款。"},
+{q:"未投保而發生交通事故，您的駕照可能被暫停長達：",
+ opts:["3 個月","1 年","4 年"],ans:2,
+ exp:"加州法律規定，未投保發生事故可暫停駕照最多 4 年，直到賠償責任解決為止。"},
+
+// ── 視力要求 ──
+{q:"申請加州駕照時，若未配戴眼鏡，視力至少需達到：",
+ opts:["20/40","20/50","20/70"],ans:0,
+ exp:"加州駕照要求裸視或矯正後視力達到 20/40。未達標準需在駕照上加注「須戴眼鏡」限制。"},
+{q:"駕照上標示「需戴眼鏡」（Corrective Lenses Required）的駕駛人：",
+ opts:["只在高速公路上才需戴","必須隨時配戴眼鏡或隱形眼鏡駕駛","可以選擇是否配戴"],ans:1,
+ exp:"駕照上若有此限制，駕駛人每次駕駛均必須配戴眼鏡或隱形眼鏡，否則屬於違法行為。"},
+
+// ── 臨時駕照（Provisional License）限制 ──
+{q:"持有加州臨時駕照（Provisional License）的未成年人，在拿到駕照後前 12 個月內：",
+ opts:["不得在凌晨 11 點至清晨 5 點之間無成年人陪同駕駛","不得在任何時間獨自駕駛","不得開上高速公路"],ans:0,
+ exp:"前 12 個月內，未成年人不得在晚 11 點至凌晨 5 點單獨駕駛，除非有 25 歲以上有執照成人陪同。"},
+{q:"持臨時駕照的未成年人，前 12 個月內可以搭載哪些乘客？",
+ opts:["最多 1 名未成年乘客","不得搭載任何 20 歲以下未婚乘客（緊急情況除外）","任意人數乘客均可"],ans:1,
+ exp:"持臨時駕照前 12 個月內不得搭載 20 歲以下未婚人士，除非有 25 歲以上有執照成人在車內。"},
+{q:"未成年人（18 歲以下）在加州開車時使用手持電話：",
+ opts:["罰款 $20","完全禁止，即使使用免持裝置也不行","只要使用免持裝置就合法"],ans:1,
+ exp:"加州法律禁止 18 歲以下駕駛人在行駛中使用任何電話，包括免持裝置，違者將被罰款。"},
+
+// ── 手勢信號 ──
+{q:"左手臂向上彎曲（指向天空）的手勢信號表示：",
+ opts:["左轉","右轉","減速或停車"],ans:1,
+ exp:"左臂向上彎成 90 度代表右轉信號。這是車燈故障時必備的手勢替代信號。"},
+{q:"左手臂伸直向左平伸的手勢信號表示：",
+ opts:["左轉","右轉","停車"],ans:0,
+ exp:"左臂水平向左伸直代表左轉信號。"},
+{q:"左手臂向下彎曲（手指指向地面）的手勢信號表示：",
+ opts:["左轉","右轉","減速或準備停車"],ans:2,
+ exp:"左臂向下彎曲是減速或停車的手勢信號，提示後方車輛注意。"},
+
+// ── 水漂 / 惡劣天氣 ──
+{q:"在積水路面高速行駛時，輪胎可能與路面失去接觸，這種現象稱為：",
+ opts:["打滑（skidding）","水漂（hydroplaning）","甩尾（fishtailing）"],ans:1,
+ exp:"水漂（hydroplaning）發生時車輪在水膜上滑行，失去轉向與制動控制。應放開油門緩慢減速。"},
+{q:"當您的車輛發生水漂時，應該：",
+ opts:["用力踩煞車以快速停止","慢慢放開油門，不要急踩煞車","立即向相反方向打方向盤"],ans:1,
+ exp:"水漂時應輕輕放開油門讓車速自然降低，避免急打方向盤或猛踩煞車，否則車輛會失控打滑。"},
+{q:"結冰路面（black ice）最容易出現在：",
+ opts:["高速公路中間路段","橋樑、立交橋及陰暗地道","上坡路段"],ans:1,
+ exp:"橋樑與高架道路因底部四面受冷氣影響，結冰速度更快；黑冰幾乎透明，難以察覺，極度危險。"},
+{q:"大雨中能見度不足時，您應該：",
+ opts:["打開危險警示燈（雙黃閃燈）繼續行駛","靠路邊安全停車等待","開遠光燈以增加能見度"],ans:1,
+ exp:"大雨能見度極差時，最安全做法是在安全位置靠邊停車等待，不應繼續行駛。"},
+
+// ── U 形迴轉 ──
+{q:"在加州，下列何處禁止 U 形迴轉？",
+ opts:["住宅區的十字路口","視線受阻看不清兩側車流的彎道","寬闊的商業街道"],ans:1,
+ exp:"在視線不佳的彎道、山坡頂部或禁止標誌處均不得迴轉。安全迴轉的前提是兩側視野至少 200 英尺。"},
+{q:"在商業區（Business District），U 形迴轉：",
+ opts:["完全禁止","只允許在交叉路口且有足夠視距時進行","任何地點均可"],ans:1,
+ exp:"商業區的 U 形迴轉僅允許在路口，且需確保兩端至少 200 英尺的清楚視線。"},
+
+// ── 紅燈左轉 ──
+{q:"從單行道左轉進入另一條單行道時，遇到紅燈：",
+ opts:["必須等綠燈","可以在停車後小心左轉，除非有禁止標誌","不論情況都可以直接轉"],ans:1,
+ exp:"加州允許從單行道左轉進入另一條單行道時，紅燈停車後可謹慎左轉，需禮讓行人與直行車輛。"},
+
+// ── 特殊速限 ──
+{q:"在住宅區及學校附近無速限標示時，預設速限為：",
+ opts:["20 mph","25 mph","30 mph"],ans:1,
+ exp:"加州住宅區及學校區域無明示速限時，默認速限為 25 mph。"},
+{q:"靠近學校時，若有學童在附近，速限降為：",
+ opts:["15 mph","20 mph","25 mph"],ans:0,
+ exp:"學校區速限標誌生效時，車輛需減速至 25 mph；若有學童在或接近行車道，速限進一步降為 15 mph。"},
+{q:"在巷道（Alley）內行駛時，速限為：",
+ opts:["10 mph","15 mph","20 mph"],ans:1,
+ exp:"加州法規規定在巷道內行駛速限為 15 mph。"},
+{q:"靠近鐵路平交道（Railroad Crossing）應減速至多少？",
+ opts:["15 mph","20 mph","25 mph"],ans:0,
+ exp:"接近鐵路平交道時需減速至 15 mph 以下，並確認確實安全後方可通過。"},
+
+// ── 事故報告 ──
+{q:"發生交通事故，如有人員受傷或死亡，必須在多長時間內向 DMV 報告？",
+ opts:["24 小時內","10 天內","30 天內"],ans:1,
+ exp:"加州法規要求：發生有人員傷亡或財損超過 $1,000 的事故，需在 10 天內向 DMV 提交 SR-1 報告。"},
+{q:"交通事故造成財產損失超過多少金額時，必須向 DMV 報告？",
+ opts:["$500","$750","$1,000"],ans:2,
+ exp:"若事故財產損失超過 $1,000，駕駛人必須在 10 天內向加州 DMV 提交 SR-1 事故報告。"},
+{q:"發生交通事故後，若另一方無法被找到（如停車場），您應該：",
+ opts:["直接離開，與自己無關","留下書面說明並聯繫警方","等候對方回來"],ans:1,
+ exp:"若另一方不在場，您必須留下姓名、聯絡方式、車輛資訊的書面說明，並向警方報告事故。"},
+
+// ── 道路憤怒 / Aggressive Driving ──
+{q:"遇到具有攻擊性或憤怒的駕駛人時，最佳應對方式是：",
+ opts:["與對方對視以展示立場","避免眼神接觸，保持距離，不要報復","緊跟其後並按喇叭"],ans:1,
+ exp:"不要與憤怒駕駛人對抗。保持冷靜、避開對方、若感到威脅則開往警察局或人多的地方。"},
+{q:"長時間駕駛感到疲勞時，最好的做法是：",
+ opts:["打開音樂提神","靠邊停車休息或換人駕駛","喝咖啡繼續開車"],ans:1,
+ exp:"疲勞駕駛如同酒後駕車一樣危險。最安全的方法是停車休息，或換其他清醒的人駕駛。"},
+
+// ── 煞車 / 輪胎故障 ──
+{q:"高速行駛時輪胎爆胎，您應該：",
+ opts:["用力踩煞車立即停車","穩握方向盤，慢慢放開油門，緩慢靠邊停車","立即打方向盤到路邊"],ans:1,
+ exp:"輪胎爆胎時切勿猛踩煞車。需穩住方向盤，緩緩放開油門，讓車速自然降低後靠邊安全停車。"},
+{q:"下坡行駛時煞車失靈，應該：",
+ opts:["切換至空檔（Neutral）滑行","降低檔位（降檔）並利用引擎制動，尋找緊急逃生道","持續踩煞車踏板"],ans:1,
+ exp:"煞車失靈時，應立即降檔使用引擎制動，若無效則尋找緊急逃生坡道（Runaway Truck Ramp）或安全路肩。"},
+
+// ── 高速公路 / 匯流 ──
+{q:"進入高速公路加速車道（On-ramp）時，您應該：",
+ opts:["在加速車道末端停車等待空隙","加速至高速公路車流速度，尋找空隙後合流","緩慢進入並強迫車流讓路"],ans:1,
+ exp:"進入高速公路時，需在加速車道上將車速加至與主線車流相近，找到安全空隙後合流。"},
+{q:"在高速公路行駛時，右側車道的用途是：",
+ opts:["超車車道","正常行駛車道","緊急停車專用"],ans:1,
+ exp:"高速公路右側車道為正常行駛車道，左側為超車車道。超車後應返回右側車道。"},
+{q:"進入高速公路時，已在主線行駛的車輛：",
+ opts:["必須讓出匯流空間給合流車輛","有路權優先，合流車必須等待空隙","應減速讓合流車先行"],ans:0,
+ exp:"高速公路主線車輛雖有路權，但加州法律鼓勵主線車輛在安全時向左移動一個車道，為合流車讓路。"},
+
+// ── 工作區 ──
+{q:"進入道路施工區（Work Zone）時，您應該：",
+ opts:["只在有工人在場時才需減速","提前減速，保持安全車距，禁止超車","維持正常速度通過以減少擁堵"],ans:1,
+ exp:"工作區不論是否有工人在場，均需按標誌指示減速，保持安全距離，絕對禁止在工作區超車。"},
+{q:"在施工區（Construction Zone）違規超速，罰款將：",
+ opts:["與一般路段相同","加倍","減半（施工區道路窄）"],ans:1,
+ exp:"在加州施工區超速，罰款通常是正常罰款的兩倍，以保護道路工人的安全。"},
+
+// ── 更多路牌識別 ──
+{q:"以下哪種路牌形狀是「讓路（Yield）」標誌？",
+ opts:["八邊形（紅色）","倒三角形（紅白色）","菱形（黃色）"],ans:1,
+ signKey:"yield",
+ exp:"讓路標誌是倒三角形，紅白相間。駕駛人必須讓行人和其他車輛先行，但不一定需要停車。"},
+{q:"黃色菱形形狀的路牌通常表示：",
+ opts:["強制性指令","警告注意前方狀況","禁止某項行為"],ans:1,
+ signKey:"warning",
+ exp:"黃色菱形路牌為警告標誌，提醒駕駛人前方有潛在危險或特殊情況，需提高警惕並準備應對。"},
+{q:"白底紅字的圓形路牌代表：",
+ opts:["警告標誌","禁止進入（Do Not Enter）","速度限制"],ans:1,
+ signKey:"doNotEnter",
+ exp:"白底紅字圓形路牌為「禁止進入」，通常出現在單行道的反向入口，車輛不得從此方向進入。"},
+{q:"這個路牌代表什麼意思？",
+ opts:["前方有學校","前方有行人穿越道","前方道路有行人或兒童需注意"],ans:2,
+ signKey:"pedestrian",
+ exp:"行人標誌（通常為黃色菱形，顯示行走人形）警告前方有行人穿越活動，需減速注意。"},
+
+// ── 酒駕 / DUI ──
+{q:"在加州，血液酒精濃度（BAC）達到多少即構成 DUI（醉酒駕駛）？",
+ opts:["0.06%","0.08%","0.10%"],ans:1,
+ exp:"加州法律規定，駕駛人 BAC 達到 0.08% 或以上即屬 DUI 違法，商業駕照持有人標準更嚴（0.04%）。"},
+{q:"未成年人（21 歲以下）駕車時，允許的最高血液酒精濃度（BAC）為：",
+ opts:["0.05%","0.02%","0.01%（零容忍）"],ans:2,
+ exp:"加州對 21 歲以下駕駛人採取「零容忍」政策，BAC 只要達 0.01% 即屬違法。"},
+{q:"首次被定罪 DUI，您的駕照將被暫停：",
+ opts:["30 天","6 個月","1 年"],ans:1,
+ exp:"首次 DUI 定罪通常導致駕照被暫停 6 個月，並可能需要安裝點火互鎖裝置（Ignition Interlock Device）。"},
+{q:"若警察懷疑您醉駕，要求進行呼氣酒精測試，您應該：",
+ opts:["有權拒絕，無後果","拒絕將自動導致駕照被暫停 1 年","可以要求先聯絡律師再配合"],ans:1,
+ exp:"根據加州「默示同意法」（Implied Consent Law），駕駛人默認同意酒測。無故拒絕將導致駕照被暫停 1 年。"},
+
+// ── 共乘 / HOV ──
+{q:"高乘載車道（HOV/Carpool Lane）的最低乘客人數要求一般為：",
+ opts:["僅限駕駛人即可","駕駛人 + 至少 1 名乘客（共 2 人）","至少 3 人"],ans:1,
+ exp:"大多數加州 HOV 車道要求車內至少 2 人（含駕駛），但部分路段要求 3 人，以標誌為準。"},
+{q:"以下哪類車輛可在滿足條件下單人使用 HOV 車道？",
+ opts:["電動車輛（貼有特定貼紙）","所有 SUV","摩托車"],ans:0,
+ exp:"持有 DMV 核發 HOV 貼紙的低排放或零排放電動車輛，即使只有駕駛人也可使用 HOV 車道。"},
+
+// ── 緊急車輛 ──
+{q:"緊急車輛（警車、消防車、救護車）鳴笛亮燈接近時，您應該：",
+ opts:["加速讓出空間","立即靠右減速停車，等緊急車輛通過","停在原位不動"],ans:1,
+ exp:"聽到或看到緊急車輛時，必須立即靠路右側安全停車，讓緊急車輛通過後再繼續行駛。"},
+{q:"「Move Over Law」要求駕駛人在看到路邊停有緊急車輛時必須：",
+ opts:["按喇叭提示工作人員","移至非緊鄰車道行駛，若無法移道則減速至低於限速 50%","立即停車在後方等待"],ans:1,
+ exp:"加州「Move Over Law」規定：見路邊有緊急、執法或養護車輛時，需換至旁邊車道；無法換道則減速。"},
+
+// ── 停車規定 ──
+{q:"在消防栓前多少英尺範圍內不得停車？",
+ opts:["10 英尺","15 英尺","25 英尺"],ans:1,
+ exp:"加州法規禁止在消防栓前方 15 英尺範圍內停車，以確保消防車輛可快速連接消防栓。"},
+{q:"在白色標線的停車位，停車限制通常為：",
+ opts:["殘障人士專用","5 分鐘上下客","任意時間停放"],ans:1,
+ exp:"白色路緣線表示短暫停車（通常 5 分鐘），供乘客上下車或外賣取貨，但不得長時間佔用。"},
+{q:"在公共汽車站（Bus Stop）停車是否允許？",
+ opts:["允許，只要不超過 5 分鐘","絕對禁止停車","可以短暫停車接送乘客"],ans:1,
+ exp:"公共汽車站（通常黃色路緣）絕對禁止一般車輛停車，以確保公車可靠站上下客。"},
+
+// ── 鐵路平交道 ──
+{q:"在鐵路平交道（Railroad Crossing），欄杆放下時您應該：",
+ opts:["若確認火車方向安全可繞過欄杆","停在欄杆後等待，直到欄杆完全升起","若等超過 5 分鐘可嘗試通過"],ans:1,
+ exp:"絕對禁止在欄杆放下時繞過或強行通過鐵路平交道，即使看不到火車，也需等欄杆完全升起才可通過。"},
+{q:"以下哪類車輛在鐵路平交道必須停車檢查，無論是否有訓示？",
+ opts:["所有私家車","學校巴士及運載危險物品的車輛","摩托車"],ans:1,
+ exp:"學校巴士及危險品車輛在每個鐵路平交道必須停車、開窗聆聽、確認安全後才可通過。"},
+
+// ── 摩托車 / 自行車 ──
+{q:"超越在行車道內騎行的自行車手時，您必須保持至少多遠的橫向距離？",
+ opts:["1 英尺","3 英尺","5 英尺"],ans:1,
+ exp:"加州法律規定，超越自行車時必須保持至少 3 英尺的橫向安全距離（Three Feet for Safety Act）。"},
+{q:"摩托車在加州是否允許在同一車道分道行駛（Lane Splitting）？",
+ opts:["完全禁止","在安全合理的速度下合法","只允許在高速公路"],ans:1,
+ exp:"加州是美國首個將摩托車「分道行駛」（Lane Splitting）合法化的州，但必須以安全合理的速度進行。"},
+
+// ── 兒童安全 ──
+{q:"加州兒童乘車安全座椅的要求：幾歲以下兒童必須使用安全座椅或增高坐墊？",
+ opts:["6 歲以下且體重低於 60 磅","8 歲以下或身高低於 4 英尺 9 英寸","12 歲以下"],ans:1,
+ exp:"加州規定 8 歲以下或身高低於 4 英尺 9 英寸的兒童必須使用合適的兒童安全座椅或增高坐墊。"},
+{q:"以下哪個位置不得讓兒童乘坐？",
+ opts:["後排座位","前排有氣囊的座位（13 歲以下）","任何有安全帶的座位"],ans:1,
+ exp:"13 歲以下兒童不應坐在有前排安全氣囊的座位，因為氣囊彈出時的衝擊力可能對兒童造成嚴重傷害。"},
+
+// ── 安全帶 ──
+{q:"加州安全帶法律規定：",
+ opts:["只有前排乘客必須繫安全帶","車內所有人（包括後座乘客）均必須繫安全帶","16 歲以上乘客可自行決定"],ans:1,
+ exp:"加州法律要求車內所有人，無論前後排，均必須正確繫好安全帶，違者均會被開罰單。"},
+
+// ── 超車 ──
+{q:"以下哪種情況下絕對不得超車？",
+ opts:["在直路上視野清晰時","在山坡頂端、彎道或交叉路口","在超車道（左側車道）"],ans:1,
+ exp:"在視線受阻的山坡頂端、彎道及交叉路口超車極度危險，加州法律明確禁止在這些地點超車。"},
+{q:"超車時，超越前方車輛後需在多長距離內完成並返回右側車道？",
+ opts:["在被超越車輛燈光清楚可見時","在被超越車輛完全退出後視鏡前","任何時候都可以"],ans:0,
+ exp:"超車後須在能看清被超車後視鏡中其完整車型的安全距離後再切回原車道。通常至少 200 英尺。"},
+
+// ── 視線障礙路口 ──
+{q:"進入視線受阻的路口（如兩側有建築物擋住視線）時，應：",
+ opts:["全速通過以減少在危險區域停留時間","緩慢爬行前進，直到視線清楚再決定是否可以安全通過","鳴喇叭並快速通過"],ans:1,
+ exp:"視線受阻路口需緩慢爬行（Creeping）前進，讓視線逐漸擴大，確認安全後才緩緩通過。"},
+
+// ── 分心駕駛 ──
+{q:"在加州，成年人（18 歲以上）邊開車邊使用手機（免持裝置）：",
+ opts:["完全禁止","需使用免持（Hands-Free）裝置，單耳耳機即可","完全合法，無限制"],ans:1,
+ exp:"加州允許 18 歲以上駕駛人使用免持裝置撥打電話，但嚴禁手持電話，也不可手動操作應用程式。"},
+{q:"在行駛中發送簡訊（texting while driving）在加州：",
+ opts:["只在停紅燈時允許","完全禁止，任何情況下均不得手動操作手機","允許，若不影響駕駛"],ans:1,
+ exp:"加州法律嚴禁駕駛中手持操作手機，包括發短訊、上網等任何操作，停紅燈時同樣適用。"},
+
+// ── 停車後離車 ──
+{q:"將汽車停在斜坡上（向下坡方向），車輪應如何擺放？",
+ opts:["車輪打直","前輪向路緣石方向轉（轉向路緣）","前輪向離路緣石方向轉"],ans:1,
+ exp:"下坡停車時，前輪應轉向靠近路緣石（向右轉），這樣若車輛溜車，會被路緣石擋住。"},
+{q:"將汽車停在斜坡上（向上坡方向），且旁邊有路緣石時，車輪應：",
+ opts:["前輪轉向路緣石方向","前輪向離路緣石方向轉（向左）","打直車輪"],ans:1,
+ exp:"上坡停車有路緣石時，前輪應轉離路緣石（向左），若溜車，車輪會被路緣石卡住防止繼續後退。"},
+
+// ── 車輛維護 / 燈光 ──
+{q:"車頭燈（Headlights）必須在哪些情況下開啟？",
+ opts:["只在夜間行駛時","天黑後或能見度低於 1,000 英尺時，包括下雨、霧天","僅在雨天或霧天"],ans:1,
+ exp:"加州法律規定，日落後至日出前、能見度低於 1,000 英尺（如霧、雨）時，必須開啟車頭燈。"},
+{q:"若車頭燈損壞，您最遲應在多久內修復？",
+ opts:["立即停止駕駛","仍可在白天行駛，但必須在夜間前完成修復","可以繼續行駛 30 天"],ans:1,
+ exp:"若車頭燈損壞，在要求亮燈的條件下（夜間、低能見度）行駛即屬違法，應盡快修復。"},
+{q:"霧天行駛應使用：",
+ opts:["遠光燈（High Beams）","霧燈或近光燈（Low Beams）","雙閃危險警示燈繼續行駛"],ans:1,
+ exp:"霧中應使用近光燈或霧燈；切勿使用遠光燈，因為光線會被水霧反射回來，反而降低能見度。"},
+
+// ── 讓路規則 ──
+{q:"在沒有信號燈或停車標誌的十字路口，兩車同時抵達，應該：",
+ opts:["車速較快的車先走","在右側的車輛有路權","體積較大的車輛先走"],ans:1,
+ exp:"無信號燈的十字路口，採「讓右邊」原則：在您右側的車輛先行，您需讓路。"},
+{q:"當您即將左轉時，對向直行車輛：",
+ opts:["沒有路權，因為您已打了方向燈","有路權，您必須等待","您們路權相同，誰先轉誰先走"],ans:1,
+ exp:"左轉車輛必須讓對向直行車輛先行。左轉需等到對向車道安全空隙足夠時才可轉入。"},
+{q:"從私家車道（Driveway）或小路駛入主幹道時，您必須：",
+ opts:["快速加速融入車流","讓主幹道所有車輛和行人先行","只讓對向車輛先行"],ans:1,
+ exp:"從車道或小路進入主幹道時，無論是否有讓路標誌，均須讓行人和主幹道車輛先行。"},
+
+// ── 轉向燈使用 ──
+{q:"轉彎或變換車道前，至少應提前多遠打方向燈？",
+ opts:["50 英尺","100 英尺","200 英尺（或 5 秒）"],ans:1,
+ exp:"加州法律要求在轉彎前至少 100 英尺或在高速公路換道前至少 5 秒打開方向燈以提示其他駕駛。"},
+{q:"在高速公路上超車前，您應該：",
+ opts:["直接超車，無需特別提示","先打方向燈，確認後視鏡及盲點，再切換車道","鳴喇叭提示前車讓路"],ans:1,
+ exp:"換道前必須打方向燈，查看後視鏡，還需轉頭確認盲點（Blind Spot），確認安全後才可換道。"},
+
+// ── 盲點 ──
+{q:"在變換車道前，「盲點」（Blind Spot）是指：",
+ opts:["後視鏡看不到的側後方區域","車輛正前方的區域","車輛正後方的區域"],ans:0,
+ exp:"盲點是後視鏡無法覆蓋的側後方區域。變換車道前必須轉頭目視確認，尤其是大型卡車盲點更大。"},
+
+// ── 特殊標線 ──
+{q:"路面的雙黃色實線（Double Yellow Solid Lines）表示：",
+ opts:["此路段允許超車","雙向均不得越線超車","只有一側允許超車"],ans:1,
+ exp:"雙黃色實線代表雙向均禁止越線超車或左轉，是最嚴格的禁止超車標線。"},
+{q:"白色虛線（White Dashed Lines）將行車道分隔，表示：",
+ opts:["不得越線","可以在安全時越線換道","只能在緊急情況下越線"],ans:1,
+ exp:"白色虛線將同方向車道分隔，駕駛人可在安全合理的情況下越線換道或超車。"},
+
+// ── 停止標誌 ──
+{q:"遇到停止標誌（Stop Sign）時，必須在停止線前完全停止，若無停止線則：",
+ opts:["在路口中央停止","在進入路口前停止，能看清兩側交通","在人行道前停止"],ans:1,
+ exp:"停止標誌要求完全停止（0 mph）。若無停止線，需在路口入口處停止，確保能看清兩側車流。"},
+{q:"四向停牌路口（4-Way Stop），誰有路權先行？",
+ opts:["最先完全停止的車輛","車速最慢的車輛","最大型的車輛"],ans:0,
+ exp:"四向停牌路口中，最先完全停止的車輛有優先通行權。若同時到達，右側車輛先行。"},
+
+// ── 夜間駕駛 ──
+{q:"夜間行駛在沒有路燈的公路上，發現遠光燈照射到前車時應切換至近光燈的距離為：",
+ opts:["100 英尺","300 英尺","500 英尺"],ans:1,
+ exp:"與對向來車距離 500 英尺內，或跟在前車後方 300 英尺內時，必須改用近光燈，避免炫目他人。"},
+
+// ── 車速與跟車距離 ──
+{q:"「基本速度法則」（Basic Speed Law）要求：",
+ opts:["必須以最高速限行駛","任何時候都不得以不安全或超出控制能力的速度行駛","只在惡劣天氣下減速"],ans:1,
+ exp:"加州基本速度法則要求駕駛人任何時候速度均不得超出當時路況（天氣、能見度、交通量）下的安全速度。"},
+{q:"在高速公路上，建議的跟車距離（Following Distance）至少為：",
+ opts:["1 秒車距","3 秒車距","10 秒車距"],ans:1,
+ exp:"推薦在一般狀況下保持至少 3 秒的跟車距離。惡劣天氣或夜間需增加至 4-5 秒以上。"},
+{q:"大型卡車（Truck）或公車後方應保持更大的跟車距離，原因是：",
+ opts:["大型車輛速度較快","大型車輛制動距離更長，且會阻擋前方視野","大型車輛車燈更亮"],ans:1,
+ exp:"大型車輛制動距離明顯長於小車，且車身高大會阻擋後方駕駛的前方視野，需保持更大安全距離。"},
+
+// ── 交通信號燈 ──
+{q:"交通燈號變為黃燈時，您應該：",
+ opts:["加速通過路口","若能安全停車則停下，否則謹慎通過","永遠加速搶過路口"],ans:1,
+ exp:"黃燈代表信號即將變紅。若能安全停車應立即停下；若已距停止線太近無法安全停車，可謹慎通過。"},
+{q:"閃爍的黃燈（Flashing Yellow Light）表示：",
+ opts:["停車，等待綠燈","減速並謹慎通過，注意讓行","禁止通行"],ans:1,
+ exp:"閃爍黃燈表示警告，要求駕駛人減速並謹慎查看再通過，不需完全停車。"},
+{q:"閃爍的紅燈（Flashing Red Light）與哪種標誌的效果相同？",
+ opts:["讓路標誌","停止標誌","禁止通行標誌"],ans:1,
+ exp:"閃爍紅燈等同停止標誌，必須完全停車，確認安全後才可通過。"},
+{q:"綠色箭頭信號燈表示：",
+ opts:["可以往箭頭指示方向通行，但仍需讓行人先行","可以全速通行，無需讓行","只有轉彎車輛才需遵守"],ans:0,
+ exp:"綠色箭頭提供保護性轉彎（對向車已被紅燈攔截），但仍需禮讓已在路口的行人。"},
+{q:"在沒有人行道的路口，綠燈時直行車輛和行人同時行進，誰有路權？",
+ opts:["車輛有路權","行人有路權","誰先到路口誰先行"],ans:1,
+ exp:"即使有綠燈，車輛仍必須禮讓已在人行道上或正在穿越的行人。行人在合法穿越時永遠有路權。"},
+
+// ── 行人 ──
+{q:"駕駛人必須在何時停車讓行人通過？",
+ opts:["只在行人走在斑馬線（人行橫道）上時","任何時候行人在行車道上均需讓行","只在學校區域"],ans:1,
+ exp:"加州法律要求，只要行人在行車道或路肩上，無論是否有標記的人行橫道，駕駛人均需讓行。"},
+{q:"超越停在路口讓行人通過的車輛時，應該：",
+ opts:["可以從左側超越並繼續前進","絕不得超車，因為可能有行人被遮擋在停車後方","向左繞過停車後謹慎前進"],ans:1,
+ exp:"絕對不可超越正在讓行人的停車，因為行人可能被擋住視線。必須等待行人完全通過後才可繼續。"},
+{q:"在加州，在人行橫道前多遠範圍內不得超車？",
+ opts:["50 英尺","100 英尺","200 英尺"],ans:1,
+ exp:"加州法律禁止在有標記或無標記的人行橫道前 100 英尺內超車。"},
+{q:"盲人或視障人士使用白色手杖或帶有導盲犬過馬路時，駕駛人應：",
+ opts:["鳴喇叭提示","完全停車，等待其安全通過","緩慢前行，從側面繞過"],ans:1,
+ exp:"法律要求駕駛人必須停車讓持白色手杖或帶導盲犬的視障人士安全通過，不得催促或繞行。"},
+
+// ── 圓環 / 環形交叉路 ──
+{q:"進入環形交叉路（Roundabout）時，應讓哪個方向的車輛先行？",
+ opts:["右側進入的車輛","已在環形路內逆時針行駛的車輛","體積較大的車輛"],ans:1,
+ exp:"進入圓環前必須讓已在環內行駛的車輛先行。加州圓環為逆時針行駛，進入時從右側合流。"},
+{q:"在圓環內行駛時，應使用哪個車道準備駛出？",
+ opts:["任意車道均可","提前移至最外側車道（靠近出口），並打右方向燈","始終保持內側車道"],ans:1,
+ exp:"在圓環駛近出口前，應移至外側車道並打右方向燈示意將要離開圓環。"},
+
+// ── 單行道 ──
+{q:"在單行道上靠近左側路緣停車時，車頭燈（前輪）應：",
+ opts:["朝向路緣石（向右）","朝向遠離路緣石（向左）","打直車輪"],ans:0,
+ exp:"單行道靠左側路緣停車等同於下坡停車規則：前輪轉向路緣石，防止車輛溜走時衝入車道。"},
+{q:"在單行道上，是否可以靠左側路緣行駛或停車？",
+ opts:["不可以","可以，這是合法的","只有緊急情況才可以"],ans:1,
+ exp:"加州法律允許在單行道上靠左側路緣行駛或停車（合法的雙方向路緣停放）。"},
+
+// ── 倒車 ──
+{q:"在城市街道上，後退（倒車）行駛不得超過多遠？",
+ opts:["25 英尺","一個路段（一個街區）","倒車到目的地為止"],ans:0,
+ exp:"加州禁止在街道上超過必要距離倒車，也不允許為了避免正向行駛而長距離倒車（如倒車 1 個路段）。"},
+{q:"在後退前，您應該：",
+ opts:["依賴後視鏡倒車","轉過身體，透過後窗直接看，並查看兩側","用喇叭警告後方車輛"],ans:1,
+ exp:"倒車時應轉身通過後窗直視，而不只是看後視鏡，確認車後無人員或障礙物後才可後退。"},
+
+// ── 三點迴轉 ──
+{q:"三點迴轉（Three-Point Turn）最適合在哪種情況下使用？",
+ opts:["高速公路上掉頭","街道太窄無法直接 U 型迴轉時","任何需要轉向的情況"],ans:1,
+ exp:"三點迴轉適用於街道太窄無法完成 U 型迴轉的情況，利用前進、後退、再前進三個步驟完成掉頭。"},
+
+// ── 高速公路特殊規定 ──
+{q:"在加州高速公路上，最低速限通常為：",
+ opts:["35 mph","45 mph","55 mph"],ans:1,
+ exp:"加州大部分高速公路的最低速限為 45 mph（部分標示為 40 mph），在高速公路上行駛過慢同樣危險且違法。"},
+{q:"在多車道高速公路上，左側車道（快車道）主要用於：",
+ opts:["所有車輛正常行駛","超車或較快速行駛，超車後應返回右側車道","只有緊急車輛使用"],ans:1,
+ exp:"高速公路左側為超車道。超車後應返回右側。若非超車，不應在左側車道長時間行駛（「壓線龜速」屬違法）。"},
+{q:"高速公路緊急停車道（Emergency Lane / Shoulder）用途是：",
+ opts:["用於高峰期增加車道","只供緊急車輛使用","車輛緊急故障或緊急情況時臨時停靠"],ans:2,
+ exp:"緊急停車道僅供車輛緊急故障、輪胎爆裂等緊急情況臨時停靠，不得用於正常超車或通行。"},
+{q:"從高速公路駛出（Off-ramp）時，應在哪裡開始減速？",
+ opts:["在主線車道上提前減速","移至減速車道（出口車道）後再減速","駛離出口後才減速"],ans:1,
+ exp:"應先進入出口減速車道（Deceleration Lane）後再降速，不應在高速公路主線上急煞，以免追尾。"},
+
+// ── 惡劣天氣 ──
+{q:"在結冰或積雪的路面上，應將跟車距離：",
+ opts:["維持平時的 3 秒","增加至 5 倍（約 15 秒）或更多","保持不變，只需減速"],ans:1,
+ exp:"冰雪路面制動距離大幅增加（可達正常的 10 倍），至少需保持 5 倍的跟車距離（8-10 秒以上）。"},
+{q:"大風天行駛在高速公路上，最容易受影響的車輛是：",
+ opts:["重型卡車","小型客車","高箱型車、拖車及空卡車"],ans:2,
+ exp:"高箱型廂型車、輕型拖車及空卡車因側面受風面積大，在大風中最容易發生橫向漂移或翻覆。"},
+{q:"雨天行駛時，應如何使用雨刷？",
+ opts:["只在大雨時才使用","只要能見度受影響就開啟，並根據雨量調整速度","盡量避免使用以節省電力"],ans:1,
+ exp:"加州法律規定，只要開啟雨刷（代表能見度不足），就必須同時開啟車頭燈，並根據路況適當降速。"},
+
+// ── 超速與罰款 ──
+{q:"加州的「絕對速限（Absolute Speed Limit）」是指：",
+ opts:["可以在任何情況下以該速度行駛","任何時候都不得超過的上限，超過即違法","只在白天適用的速限"],ans:1,
+ exp:"絕對速限是硬性上限，超過即屬違法，無論路況多麼理想。例如 65 mph 的高速公路速限即屬此類。"},
+{q:"首次超速 25 mph 以上，罰款大約為：",
+ opts:["$100","$250","$500 以上（含附加費可超過 $600）"],ans:2,
+ exp:"加州超速罰款含各種附加費後金額相當高。超速 26 mph 以上基礎罰款約 $100，加上附加費後總額通常超過 $600。"},
+
+// ── 違規記點制度 ──
+{q:"在加州，交通違規被記入駕照的點數計算（DMV Points）的主要目的是：",
+ opts:["增加保費收入","識別危險駕駛人並可能暫停其駕照","獎勵守法駕駛人"],ans:1,
+ exp:"加州 DMV 的記點制度追蹤駕駛行為。1 年內累積 4 點、2 年內 6 點或 3 年內 8 點，駕照可能被暫停。"},
+{q:"DUI（醉酒駕駛）定罪在 DMV 點數制度中計為幾點？",
+ opts:["1 點","2 點","直接吊銷，不計點"],ans:1,
+ exp:"DUI 在加州計為 2 點（與肇事逃逸相同），且同時面臨刑事指控、罰款、駕照暫停及強制課程。"},
+{q:"以下哪種行為在加州交通違規記點為 2 點？",
+ opts:["闖紅燈","超速 5 mph","肇事逃逸"],ans:2,
+ exp:"多數一般違規（超速、闖紅燈）記 1 點；嚴重違規如肇事逃逸、DUI、魯莽駕駛記 2 點。"},
+
+// ── 駕照類別 ──
+{q:"加州 Class C 駕照允許駕駛：",
+ opts:["重型卡車及聯結車","一般乘用車（含不超過 3 排座椅的廂型車）及總重 26,000 磅以下車輛","摩托車"],ans:1,
+ exp:"Class C 是一般私家車駕照，適用於乘用車、皮卡、SUV 及小型廂型車等，不含商業大型車輛。"},
+{q:"加州哪種駕照允許駕駛摩托車？",
+ opts:["Class C 加注 M1 或 M2 附加","普通 Class C","Class A 即可"],ans:0,
+ exp:"加州摩托車需要 M1（兩輪摩托車）或 M2（輕型摩托車/電動輔助自行車）附加許可，需另行考試取得。"},
+
+// ── 新駕照申請 ──
+{q:"在加州首次申請駕照，需要通過哪些測試？",
+ opts:["只需筆試","筆試、視力測試及路考","只需路考"],ans:1,
+ exp:"首次申請加州駕照需通過：視力測試、筆試（知識測驗）及道路實際駕駛測試（路考）三項。"},
+{q:"在加州，年滿幾歲才可申請正式（無限制）駕照？",
+ opts:["16 歲","17 歲半","18 歲"],ans:2,
+ exp:"18 歲以下持臨時駕照（Provisional License），有夜間駕駛及乘客限制。年滿 18 歲才可申請無限制正式駕照。"},
+{q:"外州駕照（其他州）遷入加州後，需在多少天內換發加州駕照？",
+ opts:["10 天","30 天","60 天"],ans:2,
+ exp:"成為加州居民後，必須在 10 天內向 DMV 登記車輛，並在 60 天內換取加州駕照。"},
+
+// ── 車輛登記 ──
+{q:"加州車輛登記（Vehicle Registration）需要每年更新，若過期：",
+ opts:["有 30 天寬限期，不會被開罰單","可被警察開罰單，並需補繳所有欠費及罰款","只需在下次驗車時補辦"],ans:1,
+ exp:"加州車輛登記逾期駕駛屬違法行為，可被警察開罰單，罰款及補費金額可能相當高。"},
+{q:"車輛登記過期超過 6 個月，除原費用外還需繳納：",
+ opts:["$25 額外費","罰款約為原費用的 60%","無額外費用"],ans:1,
+ exp:"加州車輛登記遲繳罰款按逾期時間累計，6 個月後罰款可達原年費的 60%，應盡快辦理更新。"},
+
+// ── 車輛故障 ──
+{q:"您的車輛在高速公路上拋錨，應該：",
+ opts:["停在行車道上開啟危險警示燈等待","盡量靠右移至緊急停車道或出口，開啟危險燈並放置三角警示牌","在車道上推車至最近的出口"],ans:1,
+ exp:"車輛故障應盡快移至路肩或緊急停車道，開啟危險警示燈，放置警示三角牌，並遠離車流等待救援。"},
+{q:"車輛引擎過熱（水溫燈亮起），您應該：",
+ opts:["立即關閉引擎，就地停車","關閉冷氣、開啟暖氣幫助散熱，並找安全地點靠邊停車","加速行駛讓冷卻風扇轉快"],ans:1,
+ exp:"引擎過熱時關閉冷氣並打開暖氣可幫助散熱；應安全靠邊停車讓引擎冷卻，切勿打開水箱蓋。"},
+{q:"油量指示燈（低油警告）亮起時，通常還剩約多少油可行駛？",
+ opts:["10-15 英里","20-50 英里","100 英里"],ans:1,
+ exp:"多數車輛油量警告燈亮起時還剩約 1-2 加侖，約可行駛 20-50 英里，應盡快找加油站加油。"},
+
+// ── 煞車技術 ──
+{q:"車輛配備防鎖死煞車系統（ABS）時，緊急制動應：",
+ opts:["輕輕點踩煞車（抽搐踩法）","用力連續踩住煞車踏板不放，讓 ABS 自動運作","先踩離合器再踩煞車"],ans:1,
+ exp:"ABS 車輛緊急制動時應持續用力踩住踏板，系統會自動快速釋放再鎖死（感覺踏板振動是正常的），不需抽搐踩。"},
+{q:"長時間下坡行駛時，為避免煞車過熱（Brake Fade），應：",
+ opts:["持續輕踩煞車保持速度","間歇性踩煞車（點剎），並利用低速檔（引擎制動）控速","全程不踩煞車靠慣性滑行"],ans:1,
+ exp:"長下坡應用低速檔（降檔）利用引擎制動控速，輔以間歇性點剎；持續踩煞車會導致煞車片過熱失效。"},
+
+// ── 車輛設備 ──
+{q:"加州法律要求，私家車的喇叭（Horn）應在何種情況下使用？",
+ opts:["隨時可用，包括打招呼","只有在避免交通事故等必要安全情況下","每次變換車道都應鳴喇叭"],ans:1,
+ exp:"喇叭只應在有合理必要性的安全情況下使用（如警告危險），不得作為溝通工具、催促或表達情緒。"},
+{q:"加州法律要求車輛必須配備有效作用的：",
+ opts:["GPS 導航系統","兩個獨立作用的煞車系統","備胎"],ans:1,
+ exp:"加州法律要求每輛車必須有主要和緊急（備用）兩套可獨立運作的煞車系統，確保制動安全。"},
+{q:"擋風玻璃清洗液（Windshield Washer Fluid）用完對行車安全的主要影響是：",
+ opts:["影響引擎散熱","雨天或髒污時無法保持視線清晰，增加事故風險","影響車輛操控"],ans:1,
+ exp:"擋風玻璃清晰度直接影響駕駛視野。應定期補充清洗液，雨刷老化也應及時更換。"},
+
+// ── 環保駕駛 ──
+{q:"在加州，閒置引擎（怠速）超過多少分鐘屬於違法行為？",
+ opts:["3 分鐘","5 分鐘","10 分鐘"],ans:1,
+ exp:"加州法規（Vehicle Code §22515）規定在駕駛人離車時，不得讓引擎怠速超過 5 分鐘，以減少空氣污染。"},
+{q:"哪種駕駛習慣最能節省燃油並減少排放？",
+ opts:["急加速後急煞車","平穩加速、維持穩定速度、提前放油滑行","始終保持最高速限行駛"],ans:1,
+ exp:"平穩駕駛（避免急加速急煞車）可節省燃油 20-30%，並減少溫室氣體排放，同時也更安全。"},
+
+// ── 肇事逃逸 ──
+{q:"發生交通事故後逃逸（Hit and Run），若有人員受傷，最高刑罰可達：",
+ opts:["$1,000 罰款","監禁 4 年及吊銷駕照","$500 罰款及暫停駕照 30 天"],ans:1,
+ exp:"加州肇事逃逸（有人受傷）屬重罪，可判處 2-4 年監禁，終身記錄，並永久吊銷駕照。"},
+{q:"若您撞擊無人的停放車輛，必須：",
+ opts:["可以直接離開，因為無人受傷","留下個人資訊的書面說明，並嘗試聯絡車主或通知警察","拍照後離開即可"],ans:1,
+ exp:"即使是無人車輛事故，離開現場而不留下資訊即屬肇事逃逸，必須留下姓名、聯絡方式及保險資訊。"},
+
+// ── 停車特殊規定 ──
+{q:"黃色路緣（Yellow Curb）代表：",
+ opts:["殘障人士停車位","限時上下客及貨物裝卸，通常不可長時間停車","禁止任何停車"],ans:1,
+ exp:"黃色路緣為裝卸區，商業車輛通常可短時間（如 20 分鐘）停靠裝卸貨物；一般乘用車可短暫接送客。"},
+{q:"紅色路緣（Red Curb）代表：",
+ opts:["禁止停車及站立","限時停車","計費停車位"],ans:0,
+ exp:"紅色路緣在任何時間禁止任何車輛停車、等待或站立（緊急車輛除外）。"},
+{q:"藍色路緣（Blue Curb）代表：",
+ opts:["電動車充電停車位","殘障人士停車位（需有殘障標誌或牌照）","限時計費停車"],ans:1,
+ exp:"藍色路緣為殘障人士專用停車位，必須持有有效的殘障停車許可證（DMV Disabled Placard 或特殊牌照）才可停放。"},
+{q:"綠色路緣（Green Curb）代表：",
+ opts:["禁止停車","短時間免費限時停車（通常有時限如 10 分鐘或 30 分鐘）","電動車停車位"],ans:1,
+ exp:"綠色路緣為限時免費停車位，時限以路牌為準（如 10 分鐘、30 分鐘），超時將被罰款。"},
+{q:"在私家車道（Driveway）入口前停車是否合法？",
+ opts:["合法，只要不超過 10 分鐘","非法，即使是自己家的車道也不行","只要不擋住車道通行即可"],ans:1,
+ exp:"加州法律禁止在任何車道入口（無論是否為自己的）前停車，因為會妨礙進出，違者可被拖車。"},
+{q:"停車後應距路緣石多遠以內？",
+ opts:["6 英寸","12 英寸","18 英寸"],ans:0,
+ exp:"加州法律要求靠路緣停車時，車輪距路緣石不得超過 18 英寸；標準答案通常以「盡量靠近（6 英寸內）」表述。"},
+
+// ── 道路分隔 ──
+{q:"雙向道路中央的雙黃線加一條虛線（右側為虛線）表示：",
+ opts:["雙向均可超車","只有右側（虛線一側）的車輛可以超車","雙向均禁止超車"],ans:1,
+ exp:"中央線由一條實線與一條虛線組成時，虛線那一側的車輛可以超車，實線那一側的不可超車。"},
+{q:"路面中央標有黃色雙虛線（兩條虛線），代表：",
+ opts:["禁止超車","雙向均可在安全時超車","單行道"],ans:1,
+ exp:"雙黃色虛線代表雙向均可在安全時越線超車（較少見，多在視線良好的郊區道路）。"},
+{q:"「中央左轉車道（Center Left Turn Lane）」路面上有：",
+ opts:["白色實線","黃色虛線加黃色箭頭","單一黃色中心線"],ans:1,
+ exp:"中央左轉車道用黃色虛線和黃色箭頭標記，供兩個方向的車輛準備左轉時短暫排隊使用。"},
+
+// ── 分心駕駛進階 ──
+{q:"在加州，使用手持裝置收發電子郵件（Email）的罰款首次違規約為：",
+ opts:["$20","$162（含附加費）","$500"],ans:1,
+ exp:"加州手機違規首次罰款基礎金額 $20，含各類附加費後通常達約 $162；再犯則約 $285 或更高。"},
+{q:"以下哪種行為屬於分心駕駛（Distracted Driving）？",
+ opts:["只有使用手機","使用手機、飲食、調整音響、與乘客爭吵均屬分心駕駛","只有視覺分心"],ans:1,
+ exp:"分心駕駛包括視覺（看別處）、手動（手離開方向盤）和認知（思緒分散）三類，任何分散注意力的行為均屬此類。"},
+
+// ── 夜間駕駛進階 ──
+{q:"在沒有路燈的鄉村道路夜間行駛，遠光燈的有效照射距離約為：",
+ opts:["150 英尺","300 英尺","500 英尺"],ans:1,
+ exp:"遠光燈（High Beams）照射距離約 500 英尺，近光燈（Low Beams）約 150 英尺。夜間應盡量使用遠光燈，但需在適當時機切換。"},
+{q:"在城市有路燈的街道上夜間行駛，通常應使用：",
+ opts:["遠光燈","近光燈","不需要開燈"],ans:1,
+ exp:"城市有路燈時應使用近光燈，避免遠光燈炫目對向駕駛人。進入無路燈地區則應切換至遠光燈。"},
+
+// ── 學校與校車 ──
+{q:"您正在行駛，對面校車亮起紅燈並伸出停車臂（Stop Arm），您應該：",
+ opts:["可以繼續前進，限制只針對同方向車輛","雙向車輛均需停車，等校車收起停車臂後才可繼續","只有在分隔島道路才需停車"],ans:1,
+ exp:"除非道路有實體分隔島，否則雙向所有車輛均需停車等候。有分隔島的道路只需同方向停車。"},
+{q:"在學校附近，學校時速標誌生效的條件通常是：",
+ opts:["任何學校日的任何時間","學校時間內（通常有時間標示），且有兒童在附近","只在早上上學時間"],ans:1,
+ exp:"學校速限牌通常標有生效時間（如 7am-5pm on school days），需在標示時間內且有兒童在行車道附近時遵守 25 mph 速限。"},
+
+// ── 酒精與藥物進階 ──
+{q:"飲用酒精後，血液酒精濃度（BAC）達到最高峰通常需要多長時間？",
+ opts:["飲用後立即達到最高","30 分鐘至 2 小時","超過 3 小時"],ans:1,
+ exp:"BAC 通常在飲用後 30 分鐘至 2 小時達到最高值，食物可延緩吸收但無法阻止。"},
+{q:"以下哪種方法可以有效加快酒精代謝，使 BAC 降低？",
+ opts:["喝咖啡或能量飲料","劇烈運動","以上方法均無效，只有時間能降低 BAC"],ans:2,
+ exp:"沒有任何方法可加速酒精代謝。咖啡、冷水、運動均無效，只有時間（約每小時代謝 0.015%BAC）才能降低 BAC。"},
+{q:"服用處方藥後駕車，若該藥物影響您的駕駛能力：",
+ opts:["只要是合法處方藥就合法","即使是合法處方藥，若影響駕駛能力也屬 DUI 違法行為","只有超過建議劑量才違法"],ans:1,
+ exp:"加州 DUI 法律適用於任何影響駕駛能力的物質，包括合法處方藥。若藥物使您無法安全駕駛則屬違法。"},
+
+// ── 危險物品 ──
+{q:"運載危險物品（Hazardous Materials）的車輛，必須在車輛四面張貼：",
+ opts:["黃色旗幟","菱形危險標牌（Placard）","紅色警示燈"],ans:1,
+ exp:"載運危險物品（易燃、腐蝕性、毒性等）的車輛必須按聯邦法規張貼對應的菱形危險物品標牌。"},
+
+// ── 汽車保險知識 ──
+{q:"「碰撞險（Collision Coverage）」賠付什麼情況？",
+ opts:["颱風或洪水造成的車輛損失","您的車輛在事故中受損，無論責任歸屬","第三者財損"],ans:1,
+ exp:"碰撞險賠付車輛在碰撞事故（不管責任）中的損失；自然災害、盜竊等則由「綜合險（Comprehensive）」承擔。"},
+{q:"「無過失保險（No-Fault Insurance）」在加州是否適用？",
+ opts:["是，加州為無過失州","否，加州採「過失責任制」（Fault State）","只適用於高速公路事故"],ans:1,
+ exp:"加州是「過失責任制」州（Fault State）：事故中有過失的一方（及其保險公司）負責賠償受害方損失。"},
+
+// ── 救護車 / 喪葬車隊 ──
+{q:"遇到喪葬車隊（Funeral Procession）時，您應該：",
+ opts:["可以插入車隊中間超越","不得插入車隊，若車隊有警察護送則需讓行","在路口等車隊全部通過後才可轉彎"],ans:2,
+ exp:"不得插入或截斷喪葬車隊。在路口，即使您有綠燈，也必須等車隊全部通過後才可行駛。"},
+
+// ── 農用車輛 / 慢速車輛 ──
+{q:"在道路上遇到行駛緩慢的農業機械（如拖拉機），若無法安全超車，應：",
+ opts:["連續鳴喇叭催其讓路","耐心跟車，等待安全超車機會或對方讓路","強行超車"],ans:1,
+ exp:"農業機械有合法使用公路的權利，應保持耐心。很多農用車輛會在安全地點靠邊讓後方車輛超越。"},
+{q:"慢速行駛車輛（Slow-Moving Vehicle）必須張貼的標誌是：",
+ opts:["紅色三角旗","橙色/紅色倒三角反光標誌","黃色閃爍燈"],ans:1,
+ exp:"在加州道路上行駛速度低於 25 mph 的慢速車輛（農機、工程車等）必須張貼橙紅色倒三角慢速車輛標誌。"},
+
+// ── 大型車輛盲點 ──
+{q:"大型卡車的「盲點（No-Zone）」包括哪些位置？",
+ opts:["只有車輛正後方","車頭正前方（20 英尺）、車尾後方（30 英尺）及兩側斜後方","只有左側"],ans:1,
+ exp:"大型卡車有四個主要盲點（No-Zones）：正前方約 20 英尺、正後方約 30 英尺，以及左右兩側斜後方。避免在這些區域長時間行駛。"},
+{q:"在大型卡車旁邊行駛時，若您無法在卡車的後視鏡中看到司機，代表：",
+ opts:["卡車司機也看不到您（在盲點內）","卡車司機可以通過其他方式看到您","您的位置是安全的"],ans:0,
+ exp:"「看不到司機的臉 = 司機也看不到您」。若無法在卡車後視鏡中看到司機，您在其盲點內，應盡快移出。"},
+
+// ── 特殊路況 ──
+{q:"行駛在有路面電車軌（Streetcar Tracks）的街道上，您應：",
+ opts:["在軌道上行駛","避免在軌道上行駛，以免輪胎卡入導致失控","優先使用軌道車道"],ans:1,
+ exp:"避免在電車軌道上行駛，輪胎（尤其是摩托車）可能卡入軌道縫隙導致失控；跨越軌道應盡量垂直通過。"},
+{q:"通過橋樑或涵洞時，若遇對向來車，應：",
+ opts:["強行並排通過","若橋寬不足，先到的車輛有路權先行，另一方應在入口等待","體積小的車輛先行"],ans:1,
+ exp:"在單線橋樑或涵洞，先到達的車輛有路權繼續通過，後到的需在入口等待（若橋有信號燈則依信號）。"},
+
+// ── 一氧化碳 ──
+{q:"車輛排氣管若有洩漏，最危險的是：",
+ opts:["燃油消耗增加","一氧化碳（CO）可滲入車廂，導致昏迷或死亡","引擎噪音增大"],ans:1,
+ exp:"一氧化碳（CO）是無色無味的有毒氣體，排氣管洩漏可使 CO 積聚在車廂內，引起頭暈、失去意識甚至死亡。"},
+{q:"在密閉車庫內暖車（讓引擎空轉），原因是：",
+ opts:["有助於節省燃油","極度危險，排放的一氧化碳可能在數分鐘內造成死亡","在冬天是必要的"],ans:1,
+ exp:"在密閉空間讓引擎怠速運轉會迅速積聚一氧化碳，即使車庫門微開也十分危險，絕對不可在室內暖車。"},
+
+// ── 載重與拖車 ──
+{q:"加載貨物後，制動距離（Braking Distance）會：",
+ opts:["縮短（因車輛更穩定）","增加（車輛更重，需更長距離才能停下）","保持不變"],ans:1,
+ exp:"車輛重量增加後慣性更大，制動距離明顯增長，應提前增加跟車距離和更早開始煞車。"},
+{q:"拖掛拖車或露營車時，拖車的燈光系統（煞車燈、方向燈）應：",
+ opts:["不需要，駕駛車輛的燈光已足夠","必須連接至主車，正確運作","只在夜間才需連接"],ans:1,
+ exp:"加州法律要求拖車必須連接至主車的電路系統，確保煞車燈、方向燈及尾燈均正確亮起，以保障後方車輛安全。"},
+
+// ── 超車安全距離 ──
+{q:"在雙向單車道公路（2-Lane Highway）完成超車後，返回右側車道前，必須確保：",
+ opts:["超車完成後立即返回","與被超車輛保持至少 200 英尺的距離後才返回","等待對向來車讓路後返回"],ans:1,
+ exp:"超車後需確保在後視鏡中能看到被超車輛的完整車頭，通常至少 200 英尺的距離，才能安全返回右側車道。"},
+
+// ── 轉彎規則 ──
+{q:"右轉時，應從哪個車道開始，轉入哪個車道？",
+ opts:["從最右側車道轉入最右側車道","從任何車道均可右轉","從最右側車道轉入最左側車道"],ans:0,
+ exp:"右轉應從最右側車道出發，轉入目標道路的最右側車道，不得跨道轉入中間或左側車道。"},
+{q:"左轉時，應從哪個車道轉入哪個車道？",
+ opts:["從最左側（中央）車道轉入最左側車道","從任何車道均可左轉","從右側車道也可以左轉"],ans:0,
+ exp:"左轉應從最靠近中央線的車道出發，轉入目標道路最靠近中央線的車道（最左側車道），然後再視情況換道。"},
+{q:"多條車道同時轉彎時（多車道十字路口），各車道的車輛應：",
+ opts:["可以自由選擇轉入任意車道","各自轉入對應的目標車道（右轉右車道對齊，左轉左車道對齊）","最先完成轉彎的車輛可以先換道"],ans:1,
+ exp:"多車道同時轉彎時，每輛車應保持在與出發車道對應的目標車道，不得在轉彎過程中跨道以免碰撞。"},
+
+// ── 路口通過 ──
+{q:"通過鐵路平交道前，必須停在距離鐵軌至少多遠的地方？",
+ opts:["5 英尺","15 英尺","50 英尺"],ans:1,
+ exp:"加州法律要求在鐵路平交道停車時，必須距離最近的軌道至少 15 英尺，以確保即使火車通過時門開啟也不會碰撞。"},
+{q:"穿越鐵路平交道前，需要確認哪個方向？",
+ opts:["只看一個方向（火車從哪邊來）","先向左看，再向右看，再向左看","兩個方向都要看"],ans:2,
+ exp:"在平交道必須雙向查看，因為可能有多條軌道或雙向來車；不能只看一個方向就通過。"},
+
+// ── 道路知識 ──
+{q:"「限速（Speed Limit）」標誌為何種顏色和形狀？",
+ opts:["黃色菱形","白色矩形（長方形）","橙色矩形"],ans:1,
+ exp:"速限標誌為白色矩形，黑色數字。黃色菱形為警告標誌；橙色矩形為施工區臨時速限。"},
+{q:"「禁止轉彎（No Turn on Red）」標誌出現時：",
+ opts:["停車後仍可右轉","在紅燈期間完全禁止轉彎，必須等綠燈","只禁止左轉"],ans:1,
+ exp:"「No Turn on Red」標誌明確禁止在紅燈時轉彎（通常在能見度不佳、行人多的路口），必須等綠燈才可轉彎。"},
+{q:"「Keep Clear（保持暢通）」路面標記表示：",
+ opts:["可以短暫在此停車","即使在紅燈等候也不得停在此區域，以保持出口暢通","只供緊急車輛使用"],ans:1,
+ exp:"路面「KEEP CLEAR」標記（通常在路口或車庫出口前）禁止車輛停在其上，即使綠燈也需確認前方空間足夠才可進入。"},
+
+// ── 殘障停車 ──
+{q:"借用他人的殘障停車許可證（Disabled Placard）停車：",
+ opts:["若駕駛人確實有需要可以使用","完全違法，許可證是人身特有的","只要有緊急情況就可以"],ans:1,
+ exp:"殘障停車許可證（藍色標牌）是核發給特定個人的，只有許可證持有人在車上時才可使用，借用屬違法行為。"},
+
+// ── 消防安全 ──
+{q:"駕車經過火災現場時，消防員在路上拉水管，您應該：",
+ opts:["從水管上方壓過去","停車等待，不得在水管上方壓車","繞道而行"],ans:1,
+ exp:"嚴禁在消防水管上方行駛，因為這會壓壞水管並阻礙救火。應停車等候消防員指示。"},
+
+// ── 車道使用 ──
+{q:"在三車道以上的同向高速公路，最右側車道主要用於：",
+ opts:["超車","正常通行及出入匝道","慢速行駛"],ans:1,
+ exp:"最右側車道為進出匝道的合流與分流車道，也是正常行駛車道。左側車道為較高速及超車使用。"},
+{q:"在高速公路上，應保持在哪個車道行駛？",
+ opts:["始終在最快（最左）的車道","根據您的行駛速度選擇合適車道，超車後返回右側車道","始終在最右側車道"],ans:1,
+ exp:"應根據行駛速度選擇合適車道，通常在右側或中間車道正常行駛，只在需要超車時使用左側車道。"},
+
+// ── 心理狀態 ──
+{q:"以下哪種情緒狀態最影響安全駕駛？",
+ opts:["輕微疲倦","強烈的憤怒、悲傷或興奮等極端情緒","輕微飢餓"],ans:1,
+ exp:"極端情緒（如憤怒、悲傷、極度興奮）會嚴重影響判斷力和反應能力，此時應避免駕駛或先冷靜後再上路。"},
+{q:"如果您在路上突然感到極度憤怒（Road Rage），應該：",
+ opts:["加速離開讓自己冷靜","靠邊停車，深呼吸，等情緒平復再繼續行駛","繼續行駛，憤怒不影響技術"],ans:1,
+ exp:"強烈憤怒時反應速度和判斷力均下降。應找安全地點靠邊停車，讓情緒平復後再繼續行駛。"},
+
+// ── 車輛安全系統 ──
+{q:"安全氣囊（Airbag）在碰撞時的作用是：",
+ opts:["代替安全帶","輔助安全帶，減輕頭部和胸部受到的衝擊","只在嚴重事故中才會彈出"],ans:1,
+ exp:"安全氣囊是安全帶的輔助系統，兩者需配合使用。沒有繫安全帶時安全氣囊反而可能造成更嚴重傷害。"},
+{q:"兒童乘坐前排有安全氣囊的座位時，若安全氣囊彈出可能：",
+ opts:["保護兒童，效果更好","對兒童造成嚴重傷害，因為氣囊彈出力度是針對成人設計的","沒有特別影響"],ans:1,
+ exp:"前排安全氣囊的展開速度和力度是按成年人體型設計的，可能對兒童（特別是嬰幼兒）造成致命傷害。"},
+{q:"車輛的「TPMS（胎壓監控系統）」警示燈亮起，表示：",
+ opts:["需要更換機油","一個或多個輪胎氣壓偏低","輪胎需要更換"],ans:1,
+ exp:"TPMS 警示燈（橙色馬蹄形圖示）表示有輪胎氣壓低於安全值，應盡快檢查並充氣至建議值。"},
+{q:"發現車輛方向盤偏向一側（跑偏），最可能的原因是：",
+ opts:["燃油不足","輪胎氣壓不均或車輪定位（四輪定位）偏差","引擎問題"],ans:1,
+ exp:"方向盤跑偏通常由輪胎氣壓不均或車輪定位偏差引起，應立即檢查輪胎並進行四輪定位調整。"},
+
+// ── 過山洞 / 隧道 ──
+{q:"駕車進入隧道（Tunnel）前，應：",
+ opts:["加速通過以減少在隧道內的時間","打開車頭燈，降速並增加跟車距離","關閉車窗以防廢氣進入"],ans:1,
+ exp:"進入隧道前應開啟車頭燈（部分地點有強制規定），降速並拉開與前車距離，因為隧道內能見度差且缺乏逃生空間。"},
+
+// ── 道路標線進階 ──
+{q:"路面上的白色實線（White Solid Line）表示：",
+ opts:["可以越線，只要安全","不鼓勵越線（如車道邊界線、路肩線）","禁止任何車輛通過"],ans:1,
+ exp:"白色實線表示不鼓勵越線（如車道邊界、緊急停車道界限、接近路口的車道線）；但緊急時並非絕對禁止。"},
+{q:"右轉車道上，導引箭頭（Turn Arrow）出現在路面，表示：",
+ opts:["可以在此車道直行或轉彎","此車道只能按箭頭方向行駛","建議性方向，非強制"],ans:1,
+ exp:"帶有箭頭的車道標記是強制性的，必須按照箭頭指示方向行駛，不得在標有右轉箭頭的車道直行。"},
+
+// ── 車輛保養 ──
+{q:"機油燈（Oil Pressure Warning Light）亮起時，應立即：",
+ opts:["繼續行駛至下一個維修站","立即安全停車並關閉引擎，檢查機油","加速讓引擎快速潤滑"],ans:1,
+ exp:"機油壓力燈亮起表示引擎機油壓力不足，繼續行駛可在數分鐘內導致引擎報廢，必須立即停車檢查。"},
+{q:"車輛引擎冷卻液（Coolant / Antifreeze）的作用是：",
+ opts:["潤滑引擎零件","調節引擎溫度，防止過熱及冬天結冰","清潔燃燒室"],ans:1,
+ exp:"冷卻液（防凍液）循環帶走引擎熱量防止過熱，冬天防止結冰，並防止冷卻系統生鏽。應定期檢查液位。"},
+{q:"定期檢查輪胎氣壓的最佳時機是：",
+ opts:["行駛後立即（輪胎熱時）","行駛前（輪胎冷時）","氣壓高低不重要，只要輪胎看起來沒洩氣"],ans:1,
+ exp:"輪胎氣壓應在輪胎「冷」時（停放至少 3 小時後或行駛不超過 1 英里）測量，熱胎壓力偏高影響讀數準確性。"},
+
+// ── 特殊車輛禮讓 ──
+{q:"在加州，禮讓騎馬者（Equestrian）時，應：",
+ opts:["正常速度通過","減速、避免突然的聲音和動作，必要時停車讓馬匹冷靜","鳴喇叭提示騎馬者讓路"],ans:1,
+ exp:"馬匹容易受到突然聲音和動作驚嚇，駕駛人應降速、不鳴喇叭，必要時完全停車等馬匹冷靜通過。"},
+{q:"遇到視障行人使用白色手杖但未在人行橫道上，您應：",
+ opts:["視為一般行人，繼續行駛","停車讓行，視障人士隨時可能進入行車道","鳴喇叭提醒其注意"],ans:1,
+ exp:"視障人士可能在不預期的地點進入車道，加州法律要求停車讓行，不得催促或鳴喇叭。"},
+
+// ── 飲食與電話 ──
+{q:"在停紅燈等候時，是否可以低頭查看手機？",
+ opts:["可以，車輛已停止","不可以，停紅燈時仍屬於駕駛中，手持操作手機違法","只要不超過 10 秒就合法"],ans:1,
+ exp:"加州法律明確規定，只要車輛在公路上（包括停紅燈時），均禁止手持使用手機，停紅燈不例外。"},
+{q:"開車時飲食（邊開車邊吃東西）在加州：",
+ opts:["明確規定違法","雖無專法禁止，但若因此失控可被視為粗心駕駛並開罰","完全合法且被允許"],ans:1,
+ exp:"加州沒有專門禁止開車飲食的法律，但若因此失去對車輛控制，可被以粗心駕駛或分心駕駛開罰。"},
+
+// ── 地理特殊規定 ──
+{q:"在山區道路，遇到狹窄路段對向來車，哪輛車應讓路？",
+ opts:["下坡車輛讓路（更容易靠邊）","上坡車輛讓路","體積小的讓路"],ans:0,
+ exp:"加州規定在山區狹窄道路，下坡車輛應讓路給上坡車輛（上坡車倒退更危險），盡量靠邊等候。"},
+{q:"在加州沙漠地區夏季行駛，應特別注意：",
+ opts:["黑冰路面","引擎過熱、輪胎過熱（氣壓升高）及脫水（駕駛人）","道路積水"],ans:1,
+ exp:"沙漠夏季高溫易導致引擎過熱、輪胎氣壓升高（可能爆胎）及駕駛人脫水，應攜帶足夠飲水並監控引擎溫度。"},
+
+// ── 道路標誌進階 ──
+{q:"五角星形（五邊形）的黃色路牌通常表示：",
+ opts:["學校區域警告","危險路口","前方有停車標誌"],ans:0,
+ signKey:"school",
+ exp:"五邊形黃色路牌（類似兒童圖形）是學校或學校穿越路口的警告標誌，提示駕駛人前方有學童活動。"},
+{q:"橙色菱形路牌通常出現在：",
+ opts:["學校區域","施工區域（Construction Zone）","野生動物出沒區"],ans:1,
+ signKey:"construction",
+ exp:"橙色菱形路牌是施工區警告標誌，提示前方有道路施工，需減速並注意施工人員及機械。"},
+{q:"倒三角形的紅白路牌，路牌上寫著「YIELD」，表示：",
+ opts:["完全停車","讓行：減速讓右側及對向車輛先行，但無需停車","禁止進入"],ans:1,
+ signKey:"yield",
+ exp:"讓路標誌（YIELD）要求駕駛人減速，讓已在路口的其他車輛和行人先行，若安全則不一定需要完全停車。"},
+{q:"藍色矩形路牌通常提供什麼信息？",
+ opts:["警告信息","服務信息（如加油站、醫院、食物、住宿方向）","交通法規"],ans:1,
+ exp:"藍色矩形路牌提供服務性信息，如附近的加油站、醫院、餐廳、住宿等，幫助駕駛人找到所需服務。"},
+{q:"棕色矩形路牌通常指向：",
+ opts:["交通管制信息","休閒、文化景點及公園（Recreation / Cultural Attractions）","施工警告"],ans:1,
+ exp:"棕色路牌用於指示公園、歷史景點、文化設施及休閒區等，幫助駕駛人找到旅遊目的地。"},
+
+// ── 路口特殊規定 ──
+{q:"進入路口時，若路口已經「堵死（Gridlock）」（前方沒有空間），您應該：",
+ opts:["快速衝入路口，趁前方車動時通過","不得進入路口，等前方空間清空後才可進入","鳴喇叭催促前方車輛移動"],ans:1,
+ exp:"「不得堵塞路口」是加州法規要求。即使有綠燈，若路口另一側沒有足夠空間，也禁止進入路口。"},
+{q:"右轉讓行行人後，繼續轉彎時應注意：",
+ opts:["只需讓對向車輛先行","同時注意從右側騎行而來的自行車手和摩托車","轉彎完成後才需看後視鏡"],ans:1,
+ exp:"右轉時除讓行行人外，還需特別注意從右側沿路緣騎行的自行車手，他們常在視野盲角中出現。"},
+
+// ── 健康與駕駛 ──
+{q:"服用含有「抗組織胺（Antihistamine）」的感冒藥後，不宜駕駛的原因是：",
+ opts:["會降低視力","可能引起嗜睡，影響反應能力","會加速心跳影響判斷"],ans:1,
+ exp:"許多非處方感冒藥含抗組織胺（如 Benadryl），可能引起強烈嗜睡感，服用後不宜駕駛。"},
+{q:"長途駕駛每隔多長時間應停車休息一次？",
+ opts:["每 4 小時","每 2 小時","每 8 小時"],ans:1,
+ exp:"建議長途駕駛每行駛約 2 小時停車休息 15-20 分鐘，下車活動可幫助恢復精神，避免疲勞駕駛。"},
+
+// ── 地面標線特殊 ──
+{q:"路口前的白色停止線（Stop Line）的作用是：",
+ opts:["指示安全車速","標明停車位置，車輛需在線後完全停止","指示行人穿越路線"],ans:1,
+ exp:"白色停止線標示了車輛在停止標誌或紅燈前必須停車的位置，車輛前端不得越過此線。"},
+{q:"路面上「ONLY」字樣（如在右轉車道上）表示：",
+ opts:["建議此車道行駛","此車道的駕駛人只能按標示方向行駛，不可直行或選擇其他方向","緊急車道"],ans:1,
+ exp:"路面「ONLY」結合方向箭頭，是強制性指示，表示此車道的車輛只能按箭頭方向行駛。"},
+
+// ── 臨時停車 ──
+{q:"「停車（Parking）」與「站立（Standing）」的區別是：",
+ opts:["完全相同","站立是指引擎熄火的車輛；停車是指可能有人坐在車內","停車是駕駛人離車；站立是車輛暫停但駕駛人或乘客仍在車內"],ans:2,
+ exp:"法規中：停車（Parking）= 駕駛人離車；站立（Standing）= 車輛暫停，駕駛人仍在車內（如等候）；停止（Stopping）= 短暫停止。"},
+{q:"在「禁止站立（No Standing）」標誌區域，您可以：",
+ opts:["停車讓乘客上下車，只要駕駛人留在車上","乘客上下車（不超過 3 分鐘）","完全不可停靠"],ans:2,
+ exp:"「禁止站立」區域比「禁止停車」更嚴格，連乘客上下車也不允許，除非是在「禁止停車」標誌區（允許接送）。"},
+
+// ── 高速公路特殊情形 ──
+{q:"在高速公路上，若發現您走錯出口（已駛入錯誤的出口道），應：",
+ opts:["立即倒車回主線","繼續駛出，在下一個路口掉頭返回","停在出口道等待機會返回"],ans:1,
+ exp:"在高速公路的出口道倒車返回主線極度危險且違法。應繼續駛出，在附近路口安全掉頭或找替代路線返回。"},
+{q:"高速公路「緊急電話箱（Emergency Call Box）」每隔多遠設置一個？",
+ opts:["每 5 英里","每 1 英里","每半英里"],ans:2,
+ exp:"加州高速公路緊急電話箱通常每半英里設置一個，可在車輛故障或緊急情況時免費連接至加州公路巡邏（CHP）。"},
+
+// ── 行駛時的空間管理 ──
+{q:"「空間管理（Space Management）」的目的是：",
+ opts:["節省燃油","在車輛四周保持足夠空間，以便在緊急情況下有反應和規避空間","使超車更容易"],ans:1,
+ exp:"良好的空間管理包括保持跟車距離、避免在大型車輛盲點停留、保持兩側空間，是預防性駕駛的核心原則。"},
+{q:"當您的車輛被追尾的風險較高時（如在高速公路減速），應：",
+ opts:["立即急煞","先輕踩煞車讓煞車燈亮起，讓後車有足夠反應時間，再逐漸減速","搖下車窗揮手示意後車減速"],ans:1,
+ exp:"先輕踩煞車（預警後車）再逐漸加大制動力，讓後方車輛有充足時間反應，可大幅降低被追尾的風險。"},
+
+// ── 注意特殊道路使用者 ──
+{q:"在停車場（Parking Lot）行駛時，最需要注意的危險是：",
+ opts:["限速違規","兒童和行人突然出現在車道上，及倒車車輛","道路施工"],ans:1,
+ exp:"停車場速度低但事故率高，主因是兒童和行人在車道間穿梭、車輛倒車視角受限，需以極低速（5-10 mph）謹慎行駛。"},
+{q:"超越公共汽車（停靠站）從站牌重新駛出的公車，應：",
+ opts:["維持速度通過","讓公車先行（公車重新進入車流時有路權）","鳴喇叭告知可以超車"],ans:1,
+ exp:"加州法律規定，已停靠後重新駛出的公車（亮起轉向燈）在安全情況下有權進入車道，其他車輛應讓行。"},
+
+// ── 應對緊急情況 ──
+{q:"行駛中油門（油門踏板）卡住無法放鬆，您應該：",
+ opts:["用力踩煞車同時轉向路邊","切換至空檔（Neutral），用煞車停車，靠邊停車後關閉引擎","繼續加速等待引擎故障自行停止"],ans:1,
+ exp:"油門卡住時，立即切換至空檔（N檔），用煞車控制速度，靠邊停車後關閉引擎。避免強行將檔位換至P或R。"},
+{q:"車輛方向盤突然失靈（失去轉向），應：",
+ opts:["猛踩煞車立即停車","緩慢踩煞車減速，打開危險燈，讓車輛慢慢滑停至路邊","繼續保持車速試圖控制"],ans:1,
+ exp:"方向盤失靈時不可猛踩煞車（車輛可能甩尾），應緩慢制動，開啟危險燈，讓車輛自然減速並靠向路邊停下。"},
+
+// ── 牌照相關 ──
+{q:"加州車牌（License Plate）必須安裝在：",
+ opts:["只需安裝在車輛後方","車輛前後各一塊","只需在加州境內行駛時才需安裝"],ans:1,
+ exp:"加州要求車輛在前後各安裝一塊車牌（前牌架），且必須清晰可見，不得被遮擋或覆蓋。"},
+{q:"若車牌過期貼紙（Registration Sticker）遺失或被偷，應：",
+ opts:["暫時不貼也沒問題","向 DMV 申請補發，費用較低","自己補印一個貼上去"],ans:1,
+ exp:"遺失或被盜的登記貼紙可向 DMV 申請補發，費用通常較低。未貼有效貼紙可被開罰單。"},
+
+// ── 老年駕駛 ──
+{q:"年齡增長對駕駛能力的影響包括：",
+ opts:["視力、反應時間和靈活性可能下降","年長駕駛人通常比年輕人更安全，無需擔心","只影響夜間駕駛"],ans:0,
+ exp:"年齡增長可能帶來視力下降、反應時間延長、頸部靈活性降低等變化，年長駕駛人應定期自我評估並諮詢醫生。"},
+{q:"在加州，70 歲以上駕駛人更新駕照時，通常需要：",
+ opts:["通過額外的駕駛技能測試","親自到 DMV 辦理（不可郵寄更新），並通過視力測試","每年更新一次"],ans:1,
+ exp:"加州 70 歲以上駕駛人不可以郵寄或網路方式更新駕照，必須親自到 DMV 辦理，並完成視力測試。"},
+
+// ── 地震 ──
+{q:"駕駛中遇到地震，應該：",
+ opts:["立即在路上停車","緩慢停車，遠離橋樑、立交橋、電線及建築物，停在空曠處留在車內","加速通過危險地帶"],ans:1,
+ exp:"地震時應逐漸減速靠邊停車，遠離可能倒塌的橋樑、建築物及電線，在空曠地停車後留在車內保護自身。"},
+
+// ── 車內安全 ──
+{q:"車輛後座不繫安全帶的乘客在碰撞時的危險是：",
+ opts:["只危害他們自己","可能高速撞擊前排乘客，危害全車人員安全","危害已大幅降低，因為有後排氣囊"],ans:1,
+ exp:"後排未繫安全帶的乘客在碰撞時會以高速飛出，可能撞擊前排乘客甚至穿越擋風玻璃，危及全車人命。"},
+{q:"在車輛行駛中，向窗外伸出手臂或探頭：",
+ opts:["對安全沒有影響","屬於違法行為，且極度危險","只在高速公路上才危險"],ans:1,
+ exp:"在行進中的車輛內向窗外伸出身體部位屬違法行為，可能被道路護欄、標誌牌或其他車輛撞傷甚至死亡。"},
+];
+
+// ─────────────────────────────────────────────
+// 設定與狀態
+// ─────────────────────────────────────────────
+const TOTAL_Q = 36;
+const MAX_WRONG = 6;
+const MAX_EXAM_ATTEMPTS = 3;
+const SK = 'dmv_v3_history';
+
+let S = {
+  mode:'exam', attempts:0, currentQ:0, questions:[],
+  correctCount:0, wrongCount:0, wrongItems:[],
+  stoppedEarly:false, answeredCount:0, history:[],
+  round:1, roundCorrect:0, roundWrong:0, totalAnswered:0, totalCorrect:0
+};
+
+// ─── 雙軌儲存 ───
+let _mem = [];
+(function(){try{const d=JSON.parse(localStorage.getItem(SK)||'null');if(Array.isArray(d))_mem=d;}catch(e){}})();
+function _ls(fn){try{return fn();}catch(e){return null;}}
+function loadHist(){const d=_ls(()=>JSON.parse(localStorage.getItem(SK)||'null'));if(Array.isArray(d)&&d.length>0)_mem=d;return _mem;}
+function saveHist(items,mode,score,stopped){
+  const r={mode,score,stopped,date:new Date().toLocaleDateString('zh-TW'),items};
+  _mem.push(r);
+  _ls(()=>localStorage.setItem(SK,JSON.stringify(_mem)));
+}
+function clearHistory(){
+  if(!confirm('確定要清除所有錯題記錄嗎？'))return;
+  _mem=[];_ls(()=>localStorage.removeItem(SK));
+  renderHist();updateHomeUI();
+}
+
+// ─── 工具 ───
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function show(n){document.querySelectorAll('[data-screen]').forEach(el=>el.classList.remove('active'));document.querySelector(`[data-screen="${n}"]`).classList.add('active');}
+
+// ─── 首頁 UI ───
+function homeTab(t){
+  document.getElementById('paneModes').style.display=t==='modes'?'block':'none';
+  document.getElementById('paneHistory').style.display=t==='history'?'block':'none';
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='modes')||(i===1&&t==='history')));
+  if(t==='history')renderHist();
+}
+function updateHomeUI(){
+  document.getElementById('bankSize').textContent=QB.length;
+  const h=loadHist();
+  const total=h.reduce((s,a)=>s+a.items.length,0);
+  const badge=document.getElementById('hBadge');
+  if(total>0){badge.style.display='inline';badge.textContent=total;}else{badge.style.display='none';}
+  const info=document.getElementById('examAttemptsInfo');
+  const left=MAX_EXAM_ATTEMPTS-S.attempts;
+  if(S.attempts>0)info.textContent=`考試模式剩餘 ${left} 次機會`;else info.textContent='';
+  // review card
+  const uniq=getUniqueWrong();
+  const rc=document.getElementById('reviewCard');
+  if(uniq.length===0){rc.style.opacity='0.45';rc.title='尚無錯題記錄';}
+  else{rc.style.opacity='1';rc.title='';}
+}
+
+// ─── 錯題溫習資料 ───
+function getUniqueWrong(){
+  const h=loadHist();const seen=new Set();const out=[];
+  for(const a of h)for(const it of a.items)if(!seen.has(it.q)){seen.add(it.q);out.push({q:it.q,opts:it.opts,ans:it.correctAns,exp:it.exp,signKey:it.signKey||null});}
+  return out;
+}
+
+// ─────────────────────────────────────────────
+// 開始模式
+// ─────────────────────────────────────────────
+function startMode(mode){
+  if(mode==='exam'&&S.attempts>=MAX_EXAM_ATTEMPTS){alert('考試模式已用完三次機會。請切換為練習模式繼續刷題，或清除記錄重新開始。');return;}
+  if(mode==='review'){
+    const u=getUniqueWrong();
+    if(u.length===0){alert('尚無錯題記錄！請先完成一次考試或練習後再使用錯題溫習。');return;}
+  }
+  S.mode=mode;
+  if(mode==='exam')S.attempts++;
+  S.currentQ=0;
+  S.correctCount=0;S.wrongCount=0;S.wrongItems=[];
+  S.stoppedEarly=false;S.answeredCount=0;
+  S.round=1;S.totalAnswered=0;S.totalCorrect=0;
+
+  if(mode==='review'){
+    const u=shuffle(getUniqueWrong());
+    S.questions=u;
+  }else if(mode==='practice'){
+    S.questions=shuffle(QB); // 全部題目，無上限
+  }else{
+    S.questions=shuffle(QB).slice(0,TOTAL_Q);
+  }
+
+  // UI setup
+  const pill=document.getElementById('modePill');
+  const pf=document.getElementById('progressFill');
+  const wc=document.getElementById('wrongCounter');
+  if(mode==='exam'){pill.textContent='考試模式';pill.className='mode-pill exam';pf.className='progress-fill exam';wc.style.display='flex';}
+  else if(mode==='practice'){pill.textContent='練習模式';pill.className='mode-pill practice';pf.className='progress-fill practice';wc.style.display='none';}
+  else{pill.textContent='錯題溫習';pill.className='mode-pill review';pf.className='progress-fill review';wc.style.display='none';}
+
+  const lbl=document.getElementById('attemptLabel');
+  if(mode==='exam')lbl.textContent=`第 ${S.attempts} 次（共 ${MAX_EXAM_ATTEMPTS} 次）`;
+  else lbl.textContent='';
+
+  updateWrongCounter();
+  show('quiz');renderQ();
+}
+
+// ─────────────────────────────────────────────
+// 渲染題目
+// ─────────────────────────────────────────────
+function renderQ(){
+  const q=S.questions[S.currentQ];
+  const idx=S.currentQ;
+  const total=S.questions.length;
+
+  const counterTxt=S.mode==='practice'?`第 ${S.round} 輪 · 第 ${idx+1}/${total} 題`:`第 ${idx+1} 題，共 ${total} 題`;
+  document.getElementById('qCounter').textContent=counterTxt;
+  document.getElementById('qScore').textContent=`答對 ${S.correctCount} 題`;
+  document.getElementById('progressFill').style.width=`${(idx/total)*100}%`;
+  document.getElementById('qNum').textContent=`第 ${idx+1} 題`;
+  document.getElementById('qText').textContent=q.q;
+
+  // sign
+  const sb=document.getElementById('signBox');
+  if(q.signKey&&SIGNS[q.signKey]){sb.style.display='flex';sb.innerHTML=SIGNS[q.signKey];}
+  else{sb.style.display='none';sb.innerHTML='';}
+
+  const keys=['A','B','C'];
+  const container=document.getElementById('opts');
+  container.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option';
+    btn.innerHTML=`<span class="key">${keys[i]}</span><span>${opt}</span>`;
+    btn.onclick=()=>pick(i);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('expBox').className='exp';
+  document.getElementById('expBox').textContent='';
+  const nb=document.getElementById('nextBtn');
+  nb.disabled=true;
+  const lastQ=idx===total-1;
+  nb.textContent=lastQ?(S.mode==='practice'?'本輪結果 →':'查看結果 →'):'下一題 →';
+}
+
+// ─────────────────────────────────────────────
+// 選答
+// ─────────────────────────────────────────────
+function pick(chosen){
+  if(document.querySelector('.option.correct'))return;
+  const q=S.questions[S.currentQ];
+  const correct=q.ans;
+  S.answeredCount++;
+
+  document.querySelectorAll('.option').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===correct)b.classList.add('correct');
+    if(i===chosen&&chosen!==correct)b.classList.add('wrong');
+  });
+
+  const eb=document.getElementById('expBox');
+  if(chosen===correct){
+    S.correctCount++;
+    eb.className='exp show ok';
+    eb.textContent='✓ 答對了！'+q.exp;
+    document.getElementById('qScore').textContent=`答對 ${S.correctCount} 題`;
+  }else{
+    S.wrongCount++;
+    S.wrongItems.push({q:q.q,opts:q.opts,userAns:chosen,correctAns:correct,exp:q.exp,signKey:q.signKey||null});
+    eb.className='exp show bad';
+    eb.textContent='✗ 答錯了。'+q.exp;
+    updateWrongCounter();
+  }
+
+  // 考試模式提前終止
+  if(S.mode==='exam'&&S.wrongCount>MAX_WRONG){
+    S.stoppedEarly=true;
+    document.getElementById('nextBtn').textContent='查看結果 →';
+  }
+  document.getElementById('nextBtn').disabled=false;
+}
+
+function updateWrongCounter(){
+  const el=document.getElementById('wrongCounter');
+  const w=S.wrongCount;
+  el.textContent=`錯誤 ${w}/${MAX_WRONG}`;
+  el.className='wrong-counter '+(w<=3?'safe':w<=5?'warn':'danger');
+}
+
+// ─────────────────────────────────────────────
+// 下一題
+// ─────────────────────────────────────────────
+function nextQ(){
+  if(S.stoppedEarly||S.currentQ>=S.questions.length-1){
+    // 練習模式：累計本輪數據後顯示輪次結果
+    if(S.mode==='practice'){
+      S.totalAnswered+=S.answeredCount;
+      S.totalCorrect+=S.correctCount;
+    }
+    showResult();return;
+  }
+  S.currentQ++;renderQ();
+}
+
+function startNextRound(){
+  S.round++;
+  S.currentQ=0;
+  S.correctCount=0;S.wrongCount=0;S.wrongItems=[];
+  S.stoppedEarly=false;S.answeredCount=0;
+  S.questions=shuffle(QB);
+  show('quiz');renderQ();
+}
+
+function exitQuiz(){
+  if(!confirm('確定退出？本次進度不計入考試記錄，也不消耗機會。'))return;
+  if(S.mode==='exam')S.attempts--;
+  goHome();
+}
+
+// ─────────────────────────────────────────────
+// 結果
+// ─────────────────────────────────────────────
+function showResult(){
+  const s=S.correctCount;
+  const total=S.questions.length;
+  const pass=s>=total-MAX_WRONG&&total===TOTAL_Q;
+  const pct=S.answeredCount>0?Math.round((s/S.answeredCount)*100):0;
+  const attLeft=MAX_EXAM_ATTEMPTS-S.attempts;
+
+  S.history.push(s);
+  if(S.wrongItems.length>0)saveHist(S.wrongItems,S.mode,s,S.stoppedEarly);
+
+  // banners
+  const sb=document.getElementById('stoppedBanner');
+  const pb=document.getElementById('practiceBanner');
+  if(S.stoppedEarly){
+    sb.style.display='block';
+    sb.innerHTML=`<strong>🛑 考試提前終止</strong><br>錯誤達 ${S.wrongCount} 題（上限 ${MAX_WRONG} 題），已超過通過門檻，考試自動終止。`;
+  }else sb.style.display='none';
+
+  if(S.mode==='practice'){
+    pb.style.display='block';
+    const cumTxt=S.round>1?` · 累計 ${S.totalCorrect}/${S.totalAnswered} 題（${S.round} 輪）`:'';
+    pb.innerHTML=`<strong>📚 練習模式 · 第 ${S.round} 輪完成</strong>${cumTxt}`;
+  }else pb.style.display='none';
+
+  // icon & score
+  let iconEmo,iconClass,scoreClass;
+  if(S.mode==='practice'||S.mode==='review'){iconEmo='📖';iconClass='done';scoreClass='done';}
+  else if(pass){iconEmo='🎉';iconClass='pass';scoreClass='pass';}
+  else if(S.stoppedEarly){iconEmo='🛑';iconClass='stopped';scoreClass='fail';}
+  else{iconEmo='😕';iconClass='fail';scoreClass='fail';}
+
+  document.getElementById('rIcon').textContent=iconEmo;
+  document.getElementById('rIcon').className='result-icon '+iconClass;
+  document.getElementById('rScore').textContent=`${s}/${total}`;
+  document.getElementById('rScore').className='result-score '+scoreClass;
+
+  let label,sub;
+  if(S.mode==='practice'){label=`第 ${S.round} 輪完成！`;sub=`本輪答對 ${s}/${total} 題（${pct}%）${S.round>1?` · 累計共對 ${S.totalCorrect}/${S.totalAnswered} 題`:''}`;}
+  else if(S.mode==='review'){label='溫習完成！';sub=`本次答對 ${s}/${total} 道錯題${S.wrongCount>0?'，仍有 '+S.wrongCount+' 題需繼續加油':' 🎉'}！`;}
+  else if(pass){label='恭喜，通過測驗！';sub=`得分 ${pct}%，已達 83% 通過門檻！`;}
+  else if(S.stoppedEarly){label='未達通過標準';sub=`錯誤達 ${S.wrongCount} 題，考試提前終止。需答對 30/36（最多錯 6 題）。`;}
+  else{label='未達通過標準';sub=`得分 ${pct}%，需答對 30/36 題方可通過。`;}
+  document.getElementById('rLabel').textContent=label;
+  document.getElementById('rSub').textContent=sub;
+
+  document.getElementById('sCorrect').textContent=s;
+  document.getElementById('sWrong').textContent=S.wrongCount;
+  const s3=document.getElementById('sStat3'),s3l=document.getElementById('sStat3L');
+  if(S.mode==='exam'){s3.textContent=attLeft;s3l.textContent='剩餘機會';}
+  else{s3.textContent=S.wrongItems.length;s3l.textContent='新錯題';}
+
+  // actions
+  const ra=document.getElementById('rActions');ra.innerHTML='';
+  const addBtn=(text,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=text;b.onclick=fn;ra.appendChild(b);};
+
+  addBtn('返回首頁','btn-ghost',goHome);
+  if(S.wrongItems.length>0)addBtn(`複習 ${S.wrongItems.length} 道錯題`,'btn-outline',()=>{goHome();homeTab('history');});
+
+  if(S.mode==='exam'){
+    if(!pass&&attLeft>0)addBtn(`再試一次（剩 ${attLeft} 次）`,'btn-primary',()=>startMode('exam'));
+    else if(!pass&&attLeft===0)addBtn('三次已用完，重置','btn-danger',resetExam);
+    else addBtn('再刷一遍','btn-green',()=>startMode('practice'));
+  }else if(S.mode==='practice'){
+    addBtn(`繼續第 ${S.round+1} 輪 →`,'btn-green',startNextRound);
+    addBtn('重新開始（第 1 輪）','btn-outline',()=>startMode('practice'));
+  }else{
+    addBtn('再溫習一遍','btn-purple',()=>startMode('review'));
+    addBtn('換練習模式','btn-green',()=>startMode('practice'));
+  }
+
+  show('result');updateHomeUI();
+}
+
+function resetExam(){
+  S.attempts=0;S.history=[];
+  updateHomeUI();show('home');homeTab('modes');
+}
+
+// ─────────────────────────────────────────────
+// 錯題記錄渲染
+// ─────────────────────────────────────────────
+function renderHist(){
+  const h=loadHist();
+  const sub=document.getElementById('histSubtitle');
+  const content=document.getElementById('histContent');
+  if(h.length===0){
+    sub.textContent='尚無錯題記錄';
+    content.innerHTML='<div class="empty-state">📭 暫無錯題記錄<br><small>完成測驗或練習後，錯題會自動儲存在這裡</small></div>';
+    return;
+  }
+  const total=h.reduce((s,a)=>s+a.items.length,0);
+  sub.textContent=`共 ${h.length} 次記錄 · ${total} 道錯題`;
+  content.innerHTML='';
+  const keys=['A','B','C'];
+  const modeLabel={exam:'考試模式',practice:'練習模式',review:'錯題溫習'};
+  [...h].reverse().forEach((att,ri)=>{
+    const realIdx=h.length-ri;
+    const hdr=document.createElement('div');
+    hdr.className='h-attempt-header';
+    hdr.innerHTML=`<span>第 ${realIdx} 次 · ${att.date} · ${modeLabel[att.mode]||att.mode} · 答對 ${att.score}/${att.score+(att.items.length)}${att.stopped?' · 提前終止':''}</span><span style="color:${att.score>=30&&att.mode==='exam'?'var(--green)':'var(--red)'}">${att.mode==='exam'?(att.score>=30?'✓ 通過':'✗ 未通過'):'練習'}</span>`;
+    content.appendChild(hdr);
+    if(att.items.length===0){const p=document.createElement('p');p.style.cssText='font-size:13px;color:var(--gray-400);padding:6px 0 10px;';p.textContent='本次無錯題 🎉';content.appendChild(p);return;}
+    att.items.forEach((it,idx)=>{
+      const div=document.createElement('div');div.className='review-item';
+      let signHTML='';
+      if(it.signKey&&SIGNS[it.signKey])signHTML=`<div class="review-sign">${SIGNS[it.signKey]}</div>`;
+      div.innerHTML=`${signHTML}<div class="qt">第 ${realIdx} 次 · 錯題 ${idx+1}</div><div class="qq">${it.q}</div><div class="review-ans bad"><div class="dot"></div><div><strong>您的回答：</strong>${keys[it.userAns]}. ${it.opts[it.userAns]}</div></div><div class="review-ans good"><div class="dot"></div><div><strong>正確答案：</strong>${keys[it.correctAns]}. ${it.opts[it.correctAns]}</div></div><div class="review-exp">${it.exp}</div>`;
+      content.appendChild(div);
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+// 導航
+// ─────────────────────────────────────────────
+function goHome(){show('home');updateHomeUI();homeTab('modes');}
+
+// 初始化
+updateHomeUI();
+</script>
+</body>
+</html>
