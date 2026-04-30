@@ -1716,6 +1716,73 @@ function setLang(lang){
     b.classList.toggle('active',['zhTW','zhCN','en'][i]===lang);
   });
   applyI18N();
+  // 若正在答題，立即刷新題目語言
+  const quizScreen=document.querySelector('[data-screen="quiz"]');
+  if(quizScreen&&quizScreen.classList.contains('active')&&S.questions&&S.questions.length>0){
+    refreshQLanguage();
+  }
+}
+
+function refreshQLanguage(){
+  const q=S.questions[S.currentQ];
+  if(!q)return;
+  const qt=qText(q);
+  const idx=S.currentQ;
+  const total=S.questions.length;
+
+  // 題目文字與計數器
+  document.getElementById('qText').textContent=qt.q;
+  document.getElementById('qNum').textContent=LANG==='en'?`Q ${idx+1}`:`第 ${idx+1} 題`;
+  const counterTxt=S.mode==='practice'?t('counterPractice',S.round,idx,total):t('counterExam',idx,total);
+  document.getElementById('qCounter').textContent=counterTxt;
+  document.getElementById('qScore').textContent=t('scoreLabel',S.correctCount);
+
+  // 選項文字（保留 correct / wrong 樣式）
+  const keys=['A','B','C'];
+  document.querySelectorAll('#opts .option').forEach((btn,i)=>{
+    if(qt.opts[i]!==undefined){
+      btn.innerHTML=`<span class="key">${keys[i]}</span><span>${qt.opts[i]}</span>`;
+    }
+  });
+
+  // 解析文字（保留 show/ok/bad 樣式）
+  const eb=document.getElementById('expBox');
+  if(eb.classList.contains('show')){
+    const okPfx=LANG==='en'?'✓ Correct! ':'✓ 答對了！';
+    const badPfx=LANG==='en'?'✗ Incorrect. ':'✗ 答錯了。';
+    const pfx=eb.classList.contains('ok')?okPfx:badPfx;
+    eb.textContent=pfx+qt.exp;
+  }
+
+  // 下一題按鈕文字
+  const nb=document.getElementById('nextBtn');
+  const lastQ=idx===total-1;
+  nb.textContent=S.stoppedEarly?t('btnResult'):(lastQ?(S.mode==='practice'?t('btnRoundResult'):t('btnResult')):t('btnNext'));
+
+  // 收藏按鈕
+  const bb=document.getElementById('bookmarkBtn');
+  bb.title=t('bookmarkTitle');
+  if(bb.style.display!=='none'){
+    bb.textContent=isBookmarked(q)?t('bookmarkOn'):t('bookmarkOff');
+  }
+
+  // 錯誤計數器
+  updateWrongCounter();
+
+  // 模式標籤
+  const mp=document.getElementById('modePill');
+  if(mp){
+    const modeKeys={exam:'mcExamName',practice:'mcPracticeName',review:'mcReviewName',bookmark:'mcBookmarkName'};
+    mp.textContent=t(modeKeys[S.mode]||'mcExamName');
+  }
+
+  // 退出按鈕
+  const exitB=document.getElementById('exitBtn');
+  if(exitB)exitB.textContent=t('btnExit');
+
+  // 考試次數標籤
+  const al=document.getElementById('attemptLabel');
+  if(al&&S.mode==='exam')al.textContent=t('attemptLabel',S.attempts,MAX_EXAM_ATTEMPTS);
 }
 
 function applyI18N(){
