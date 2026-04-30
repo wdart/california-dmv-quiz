@@ -160,15 +160,54 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',s
 .empty-state{text-align:center;padding:40px 20px;color:var(--gray-400);font-size:14px;line-height:1.8}
 
 /* home info row */
-.info-row{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.info-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .info-chip{background:var(--gray-100);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--gray-600);display:flex;align-items:center;gap:5px}
+.update-note{font-size:11px;color:var(--gray-400);margin-top:6px}
+
+/* language switcher */
+.lang-bar{display:flex;justify-content:center;gap:5px;margin-bottom:16px}
+.lang-btn{padding:5px 13px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;
+  border:1.5px solid var(--gray-200);background:#fff;color:var(--gray-600);transition:all .15s}
+.lang-btn.active{border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+
+/* bookmark button */
+.bookmark-btn{background:none;border:none;cursor:pointer;font-size:22px;padding:4px 8px;
+  line-height:1;border-radius:6px;transition:transform .15s}
+.bookmark-btn:hover{transform:scale(1.2)}
+
+/* mode grid: 2×2 on mobile */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.mode-card.bookmark-card:hover,.mode-card.bookmark-card.sel{border-color:#b45309;background:#fef3c7}
 
 [data-screen]{display:none}
 [data-screen].active{display:block}
-@media(max-width:480px){
-  .mode-grid{grid-template-columns:1fr}
-  .card{padding:16px 13px}
-  .q-text{font-size:15px}
+
+/* ── Mobile ── */
+@media(max-width:600px){
+  body{padding:12px 10px 50px}
+  .site-header h1{font-size:19px}
+  .site-header p{font-size:12px}
+  .card{padding:14px 12px}
+  .q-text{font-size:15px;line-height:1.55}
+  .option{padding:13px 12px;font-size:14px;min-height:48px}
+  .btn{padding:11px 16px;font-size:13px;min-height:44px}
+  .btn-sm{padding:9px 12px;font-size:12px;min-height:40px}
+  .result-score{font-size:36px}
+  .stat-row{gap:6px}
+  .stat .n{font-size:20px}
+  .result-actions{gap:6px}
+  .result-actions .btn{flex:1;min-width:0;font-size:12px;padding:10px 8px}
+  .nav-row{gap:8px}
+  .mode-grid{gap:8px}
+  .mode-card{padding:14px 8px}
+  .mode-card .icon{font-size:24px;margin-bottom:6px}
+  .mode-card .name{font-size:12px}
+  .mode-card .desc{font-size:10px}
+  .tabs .tab{font-size:12px;padding:8px 4px}
+  .h-attempt-header{font-size:11px}
+  .review-item .qq{font-size:13px}
+  .lang-btn{font-size:11px;padding:4px 10px}
+  .progress-bar{margin-bottom:14px}
 }
 </style>
 </head>
@@ -176,14 +215,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',s
 <div class="app">
 <div class="site-header">
   <div class="badge">🚗 California DMV</div>
-  <h1>駕駛知識測驗模擬</h1>
-  <p>聖荷西 · 加州官方題庫 · 含路牌識別</p>
+  <h1 id="appTitle">駕駛知識測驗模擬</h1>
+  <p id="appSubtitle">聖荷西 · 加州官方題庫 · 含路牌識別</p>
+</div>
+<div class="lang-bar">
+  <button class="lang-btn active" onclick="setLang('zhTW')">繁體中文</button>
+  <button class="lang-btn" onclick="setLang('zhCN')">简体中文</button>
+  <button class="lang-btn" onclick="setLang('en')">English</button>
 </div>
 
 <!-- HOME -->
 <div data-screen="home" class="active">
   <div class="tabs">
-    <button class="tab active" onclick="homeTab('modes')">選擇模式</button>
+    <button class="tab active" id="tabModes" onclick="homeTab('modes')">選擇模式</button>
     <button class="tab" onclick="homeTab('history')" id="histTab">錯題記錄 <span id="hBadge" class="badge-num" style="display:none"></span></button>
   </div>
 
@@ -191,29 +235,35 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',s
     <div class="mode-grid">
       <div class="mode-card exam-card" onclick="startMode('exam')">
         <div class="icon">📋</div>
-        <div class="name">考試模式</div>
-        <div class="desc">模擬真實 DMV<br>錯 7 題即終止</div>
+        <div class="name" id="mc-exam-name">考試模式</div>
+        <div class="desc" id="mc-exam-desc">模擬真實 DMV<br>錯 7 題即終止</div>
       </div>
       <div class="mode-card practice-card" onclick="startMode('practice')">
         <div class="icon">📚</div>
-        <div class="name">練習模式</div>
-        <div class="desc">無限刷題<br>無終止限制</div>
+        <div class="name" id="mc-practice-name">練習模式</div>
+        <div class="desc" id="mc-practice-desc">無限刷題<br>無終止限制</div>
       </div>
       <div class="mode-card review-card" id="reviewCard" onclick="startMode('review')">
         <div class="icon">🔁</div>
-        <div class="name">錯題溫習</div>
-        <div class="desc">只練習你<br>答錯過的題</div>
+        <div class="name" id="mc-review-name">錯題溫習</div>
+        <div class="desc" id="mc-review-desc">只練習你<br>答錯過的題</div>
+      </div>
+      <div class="mode-card bookmark-card" id="bookmarkCard" onclick="startMode('bookmark')">
+        <div class="icon">⭐</div>
+        <div class="name" id="mc-bookmark-name">收藏題目</div>
+        <div class="desc" id="mc-bookmark-desc">只練習你<br>收藏的題目</div>
       </div>
     </div>
 
-    <div class="card" style="padding:16px 18px">
+    <div class="card" style="padding:14px 16px">
       <div class="info-row">
-        <div class="info-chip">📋 題庫 <strong id="bankSize">0</strong> 題</div>
-        <div class="info-chip">✅ 答對 30/36 通過</div>
-        <div class="info-chip">🛑 錯 7 題自動終止（考試模式）</div>
-        <div class="info-chip">🖼️ 含路牌識別題</div>
+        <div class="info-chip">📋 <span id="lbl-bank">題庫</span> <strong id="bankSize">0</strong> <span id="lbl-questions">題</span></div>
+        <div class="info-chip" id="chip-pass">✅ 答對 30/36 通過</div>
+        <div class="info-chip" id="chip-stop">🛑 錯 7 題自動終止（考試模式）</div>
+        <div class="info-chip" id="chip-signs">🖼️ 含路牌識別題</div>
       </div>
       <div id="examAttemptsInfo" style="font-size:13px;color:var(--gray-600);margin-top:2px"></div>
+      <div class="update-note" id="updateNote">📅 題庫最後更新：2025年4月 · 涵蓋加州 DMV 官方題庫</div>
     </div>
   </div>
 
@@ -250,8 +300,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',s
     <div class="options" id="opts"></div>
     <div class="exp" id="expBox"></div>
     <div class="nav-row">
-      <button class="btn btn-ghost btn-sm" onclick="exitQuiz()">退出</button>
-      <button class="btn btn-primary" id="nextBtn" onclick="nextQ()" disabled>下一題 →</button>
+      <button class="btn btn-ghost btn-sm" id="exitBtn" onclick="exitQuiz()">退出</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="bookmark-btn" id="bookmarkBtn" onclick="toggleBookmark()" style="display:none" title="收藏此題">☆</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="nextQ()" disabled>下一題 →</button>
+      </div>
     </div>
   </div>
 </div>
@@ -266,8 +319,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',s
     <div class="result-label" id="rLabel"></div>
     <div class="result-sub"   id="rSub"></div>
     <div class="stat-row">
-      <div class="stat"><div class="n" id="sCorrect">—</div><div class="l">答對</div></div>
-      <div class="stat"><div class="n" id="sWrong">—</div><div class="l">答錯</div></div>
+      <div class="stat"><div class="n" id="sCorrect">—</div><div class="l" id="lbl-correct">答對</div></div>
+      <div class="stat"><div class="n" id="sWrong">—</div><div class="l" id="lbl-wrong">答錯</div></div>
       <div class="stat"><div class="n" id="sStat3">—</div><div class="l" id="sStat3L">剩餘機會</div></div>
     </div>
     <div class="result-actions" id="rActions"></div>
@@ -1500,6 +1553,227 @@ const QB = [
 ];
 
 // ─────────────────────────────────────────────
+// 語言 / I18N
+// ─────────────────────────────────────────────
+let LANG = (function(){try{return localStorage.getItem('dmv_lang')||'zhTW';}catch(e){return 'zhTW';}})();
+
+const I18N = {
+  zhTW:{
+    appTitle:'駕駛知識測驗模擬',appSubtitle:'聖荷西 · 加州官方題庫 · 含路牌識別',
+    tabModes:'選擇模式',tabHistory:'錯題記錄',
+    mcExamName:'考試模式',mcExamDesc:'模擬真實 DMV<br>錯 7 題即終止',
+    mcPracticeName:'練習模式',mcPracticeDesc:'無限刷題<br>無終止限制',
+    mcReviewName:'錯題溫習',mcReviewDesc:'只練習你<br>答錯過的題',
+    mcBookmarkName:'收藏題目',mcBookmarkDesc:'只練習你<br>收藏的題目',
+    lblBank:'題庫',lblQuestions:'題',
+    chipPass:'✅ 答對 30/36 通過',chipStop:'🛑 錯 7 題自動終止（考試模式）',chipSigns:'🖼️ 含路牌識別題',
+    updateNote:'📅 題庫最後更新：2025年4月 · 涵蓋加州 DMV 官方題庫',
+    examAttempts:(l)=>`考試模式剩餘 ${l} 次機會`,
+    pillExam:'考試模式',pillPractice:'練習模式',pillReview:'錯題溫習',pillBookmark:'收藏題目',
+    attemptLabel:(n,max)=>`第 ${n} 次（共 ${max} 次）`,
+    counterExam:(i,t)=>`第 ${i+1} 題，共 ${t} 題`,
+    counterPractice:(r,i,t)=>`第 ${r} 輪 · 第 ${i+1}/${t} 題`,
+    scoreLabel:(n)=>`答對 ${n} 題`,
+    wrongCounter:(w,m)=>`錯誤 ${w}/${m}`,
+    btnNext:'下一題 →',btnResult:'查看結果 →',btnRoundResult:'本輪結果 →',
+    btnExit:'退出',btnHome:'返回首頁',
+    bookmarkTitle:'收藏此題',bookmarkOn:'★',bookmarkOff:'☆',
+    confirmExit:'確定退出？本次進度不計入考試記錄，也不消耗機會。',
+    noReview:'尚無錯題記錄！請先完成一次考試或練習後再使用錯題溫習。',
+    noBookmark:'尚無收藏題目！答題時點擊 ☆ 星號即可收藏。',
+    examFull:'考試模式已用完三次機會。請切換為練習模式繼續刷題，或清除記錄重新開始。',
+    stoppedBanner:(w,m)=>`<strong>🛑 考試提前終止</strong><br>錯誤達 ${w} 題（上限 ${m} 題），已超過通過門檻，考試自動終止。`,
+    practiceBanner:(r,tc,ta)=>`<strong>📚 練習模式 · 第 ${r} 輪完成</strong>${r>1?` · 累計 ${tc}/${ta} 題（${r} 輪）`:''}`,
+    rLabelPass:'恭喜，通過測驗！',rLabelFail:'未達通過標準',rLabelStopped:'未達通過標準',
+    rLabelPractice:(r)=>`第 ${r} 輪完成！`,rLabelReview:'溫習完成！',rLabelBookmark:'收藏練習完成！',
+    rSubPass:(p)=>`得分 ${p}%，已達 83% 通過門檻！`,
+    rSubFail:(p)=>`得分 ${p}%，需答對 30/36 題方可通過。`,
+    rSubStopped:(w)=>`錯誤達 ${w} 題，考試提前終止。需答對 30/36（最多錯 6 題）。`,
+    rSubPractice:(s,t,p,r,tc,ta)=>`本輪答對 ${s}/${t} 題（${p}%）${r>1?` · 累計共對 ${tc}/${ta} 題`:''}`,
+    rSubReview:(s,t,w)=>`本次答對 ${s}/${t} 道錯題${w>0?'，仍有 '+w+' 題需繼續加油':' 🎉'}！`,
+    rSubBookmark:(s,t)=>`共答對 ${s}/${t} 道收藏題目`,
+    lblCorrect:'答對',lblWrong:'答錯',lblChancesLeft:'剩餘機會',lblNewErrors:'新錯題',
+    btnReview:(n)=>`複習 ${n} 道錯題`,btnRetry:(n)=>`再試一次（剩 ${n} 次）`,
+    btnReset:'三次已用完，重置',btnPractice:'再刷一遍',btnNextRound:(r)=>`繼續第 ${r} 輪 →`,
+    btnRestart:'重新開始（第 1 輪）',btnReviewAgain:'再溫習一遍',btnSwitchPractice:'換練習模式',
+    histTitle:'所有錯題記錄',histClear:'清除記錄',histEmpty:'尚無錯題記錄',
+    histEmptySub:'完成測驗或練習後，錯題會自動儲存在這裡',
+    histSubtitle:(n,t)=>`共 ${n} 次記錄 · ${t} 道錯題`,
+    histModeLbl:{exam:'考試模式',practice:'練習模式',review:'錯題溫習',bookmark:'收藏練習'},
+    histPass:'✓ 通過',histFail:'✗ 未通過',histPractice:'練習',
+    ansCorrect:'正確答案',ansYours:'你的答案',expLabel:'解釋',
+    confirmClear:'確定要清除所有錯題記錄嗎？',
+    resetExam:(n)=>`考試機會已重置，可再考 ${n} 次`,
+    bookmarkCount:(n)=>`${n} 道收藏`
+  },
+  zhCN:{
+    appTitle:'驾驶知识测验模拟',appSubtitle:'圣何塞 · 加州官方题库 · 含路牌识别',
+    tabModes:'选择模式',tabHistory:'错题记录',
+    mcExamName:'考试模式',mcExamDesc:'模拟真实 DMV<br>错 7 题即终止',
+    mcPracticeName:'练习模式',mcPracticeDesc:'无限刷题<br>无终止限制',
+    mcReviewName:'错题温习',mcReviewDesc:'只练习你<br>答错过的题',
+    mcBookmarkName:'收藏题目',mcBookmarkDesc:'只练习你<br>收藏的题目',
+    lblBank:'题库',lblQuestions:'题',
+    chipPass:'✅ 答对 30/36 通过',chipStop:'🛑 错 7 题自动终止（考试模式）',chipSigns:'🖼️ 含路牌识别题',
+    updateNote:'📅 题库最后更新：2025年4月 · 涵盖加州 DMV 官方题库',
+    examAttempts:(l)=>`考试模式剩余 ${l} 次机会`,
+    pillExam:'考试模式',pillPractice:'练习模式',pillReview:'错题温习',pillBookmark:'收藏题目',
+    attemptLabel:(n,max)=>`第 ${n} 次（共 ${max} 次）`,
+    counterExam:(i,t)=>`第 ${i+1} 题，共 ${t} 题`,
+    counterPractice:(r,i,t)=>`第 ${r} 轮 · 第 ${i+1}/${t} 题`,
+    scoreLabel:(n)=>`答对 ${n} 题`,
+    wrongCounter:(w,m)=>`错误 ${w}/${m}`,
+    btnNext:'下一题 →',btnResult:'查看结果 →',btnRoundResult:'本轮结果 →',
+    btnExit:'退出',btnHome:'返回首页',
+    bookmarkTitle:'收藏此题',bookmarkOn:'★',bookmarkOff:'☆',
+    confirmExit:'确定退出？本次进度不计入考试记录，也不消耗机会。',
+    noReview:'尚无错题记录！请先完成一次考试或练习后再使用错题温习。',
+    noBookmark:'尚无收藏题目！答题时点击 ☆ 星号即可收藏。',
+    examFull:'考试模式已用完三次机会。请切换为练习模式继续刷题，或清除记录重新开始。',
+    stoppedBanner:(w,m)=>`<strong>🛑 考试提前终止</strong><br>错误达 ${w} 题（上限 ${m} 题），已超过通过门槛，考试自动终止。`,
+    practiceBanner:(r,tc,ta)=>`<strong>📚 练习模式 · 第 ${r} 轮完成</strong>${r>1?` · 累计 ${tc}/${ta} 题（${r} 轮）`:''}`,
+    rLabelPass:'恭喜，通过测验！',rLabelFail:'未达通过标准',rLabelStopped:'未达通过标准',
+    rLabelPractice:(r)=>`第 ${r} 轮完成！`,rLabelReview:'温习完成！',rLabelBookmark:'收藏练习完成！',
+    rSubPass:(p)=>`得分 ${p}%，已达 83% 通过门槛！`,
+    rSubFail:(p)=>`得分 ${p}%，需答对 30/36 题方可通过。`,
+    rSubStopped:(w)=>`错误达 ${w} 题，考试提前终止。需答对 30/36（最多错 6 题）。`,
+    rSubPractice:(s,t,p,r,tc,ta)=>`本轮答对 ${s}/${t} 题（${p}%）${r>1?` · 累计共对 ${tc}/${ta} 题`:''}`,
+    rSubReview:(s,t,w)=>`本次答对 ${s}/${t} 道错题${w>0?'，仍有 '+w+' 题需继续加油':' 🎉'}！`,
+    rSubBookmark:(s,t)=>`共答对 ${s}/${t} 道收藏题目`,
+    lblCorrect:'答对',lblWrong:'答错',lblChancesLeft:'剩余机会',lblNewErrors:'新错题',
+    btnReview:(n)=>`复习 ${n} 道错题`,btnRetry:(n)=>`再试一次（剩 ${n} 次）`,
+    btnReset:'三次已用完，重置',btnPractice:'再刷一遍',btnNextRound:(r)=>`继续第 ${r} 轮 →`,
+    btnRestart:'重新开始（第 1 轮）',btnReviewAgain:'再温习一遍',btnSwitchPractice:'换练习模式',
+    histTitle:'所有错题记录',histClear:'清除记录',histEmpty:'尚无错题记录',
+    histEmptySub:'完成测验或练习后，错题会自动储存在这里',
+    histSubtitle:(n,t)=>`共 ${n} 次记录 · ${t} 道错题`,
+    histModeLbl:{exam:'考试模式',practice:'练习模式',review:'错题温习',bookmark:'收藏练习'},
+    histPass:'✓ 通过',histFail:'✗ 未通过',histPractice:'练习',
+    ansCorrect:'正确答案',ansYours:'你的答案',expLabel:'解释',
+    confirmClear:'确定要清除所有错题记录吗？',
+    resetExam:(n)=>`考试机会已重置，可再考 ${n} 次`,
+    bookmarkCount:(n)=>`${n} 道收藏`
+  },
+  en:{
+    appTitle:'CA DMV Knowledge Test',appSubtitle:'San Jose · Official Question Bank · Road Signs Included',
+    tabModes:'Study Modes',tabHistory:'Wrong Answers',
+    mcExamName:'Exam Mode',mcExamDesc:'Simulate real DMV<br>Stops at 7 wrong',
+    mcPracticeName:'Practice Mode',mcPracticeDesc:'Unlimited questions<br>No limit',
+    mcReviewName:'Review Errors',mcReviewDesc:'Practice only your<br>wrong answers',
+    mcBookmarkName:'Bookmarks',mcBookmarkDesc:'Practice only your<br>saved questions',
+    lblBank:'Bank',lblQuestions:'Qs',
+    chipPass:'✅ Pass: 30/36 correct',chipStop:'🛑 Auto-stop at 7 wrong (Exam)',chipSigns:'🖼️ Road sign questions',
+    updateNote:'📅 Question bank last updated: April 2025 · Based on CA DMV handbook',
+    examAttempts:(l)=>`Exam mode: ${l} attempt(s) remaining`,
+    pillExam:'Exam',pillPractice:'Practice',pillReview:'Review',pillBookmark:'Bookmarks',
+    attemptLabel:(n,max)=>`Attempt ${n} of ${max}`,
+    counterExam:(i,t)=>`Question ${i+1} of ${t}`,
+    counterPractice:(r,i,t)=>`Round ${r} · Q ${i+1}/${t}`,
+    scoreLabel:(n)=>`${n} correct`,
+    wrongCounter:(w,m)=>`Wrong: ${w}/${m}`,
+    btnNext:'Next →',btnResult:'View Results →',btnRoundResult:'Round Results →',
+    btnExit:'Exit',btnHome:'Home',
+    bookmarkTitle:'Bookmark this question',bookmarkOn:'★',bookmarkOff:'☆',
+    confirmExit:'Exit? Progress will not be saved and won\'t use an attempt.',
+    noReview:'No wrong answers yet! Complete a test or practice session first.',
+    noBookmark:'No bookmarks yet! Tap ☆ on any question to bookmark it.',
+    examFull:'You\'ve used all 3 exam attempts. Switch to Practice mode or reset.',
+    stoppedBanner:(w,m)=>`<strong>🛑 Exam Ended Early</strong><br>You got ${w} wrong (max ${m}). You've exceeded the passing threshold.`,
+    practiceBanner:(r,tc,ta)=>`<strong>📚 Practice · Round ${r} Complete</strong>${r>1?` · Total: ${tc}/${ta} (${r} rounds)`:''}`,
+    rLabelPass:'Congratulations, You Passed!',rLabelFail:'Did Not Pass',rLabelStopped:'Did Not Pass',
+    rLabelPractice:(r)=>`Round ${r} Complete!`,rLabelReview:'Review Complete!',rLabelBookmark:'Bookmark Practice Complete!',
+    rSubPass:(p)=>`Score ${p}% — above the 83% passing threshold!`,
+    rSubFail:(p)=>`Score ${p}% — need 30/36 to pass.`,
+    rSubStopped:(w)=>`Got ${w} wrong, exam ended early. Need 30/36 correct (max 6 wrong).`,
+    rSubPractice:(s,t,p,r,tc,ta)=>`Round score: ${s}/${t} (${p}%)${r>1?` · Total: ${tc}/${ta}`:''}`,
+    rSubReview:(s,t,w)=>`Got ${s}/${t} right${w>0?`, ${w} still need work`:' 🎉'}!`,
+    rSubBookmark:(s,t)=>`Got ${s}/${t} bookmarked questions right`,
+    lblCorrect:'Correct',lblWrong:'Wrong',lblChancesLeft:'Attempts Left',lblNewErrors:'New Errors',
+    btnReview:(n)=>`Review ${n} wrong`,btnRetry:(n)=>`Try again (${n} left)`,
+    btnReset:'Reset (used all 3)',btnPractice:'Practice Again',btnNextRound:(r)=>`Round ${r} →`,
+    btnRestart:'Restart (Round 1)',btnReviewAgain:'Review Again',btnSwitchPractice:'Switch to Practice',
+    histTitle:'Wrong Answer History',histClear:'Clear History',histEmpty:'No wrong answers yet',
+    histEmptySub:'Wrong answers will be saved here after each session',
+    histSubtitle:(n,t)=>`${n} session(s) · ${t} wrong answers`,
+    histModeLbl:{exam:'Exam',practice:'Practice',review:'Review',bookmark:'Bookmarks'},
+    histPass:'✓ Passed',histFail:'✗ Failed',histPractice:'Practice',
+    ansCorrect:'Correct answer',ansYours:'Your answer',expLabel:'Explanation',
+    confirmClear:'Clear all wrong answer history?',
+    resetExam:(n)=>`Exam attempts reset. You can take ${n} more.`,
+    bookmarkCount:(n)=>`${n} bookmarked`
+  }
+};
+
+function t(key,...args){
+  const v=I18N[LANG][key];
+  return typeof v==='function'?v(...args):(v||I18N.zhTW[key]||key);
+}
+
+function setLang(lang){
+  LANG=lang;
+  try{localStorage.setItem('dmv_lang',lang);}catch(e){}
+  document.querySelectorAll('.lang-btn').forEach((b,i)=>{
+    b.classList.toggle('active',['zhTW','zhCN','en'][i]===lang);
+  });
+  applyI18N();
+}
+
+function applyI18N(){
+  const set=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html;};
+  set('appTitle',t('appTitle'));
+  set('appSubtitle',t('appSubtitle'));
+  set('tabModes',t('tabModes'));
+  set('histTab',t('tabHistory')+' <span id="hBadge" class="badge-num" style="display:none"></span>');
+  set('mc-exam-name',t('mcExamName'));set('mc-exam-desc',t('mcExamDesc'));
+  set('mc-practice-name',t('mcPracticeName'));set('mc-practice-desc',t('mcPracticeDesc'));
+  set('mc-review-name',t('mcReviewName'));set('mc-review-desc',t('mcReviewDesc'));
+  set('mc-bookmark-name',t('mcBookmarkName'));set('mc-bookmark-desc',t('mcBookmarkDesc'));
+  set('lbl-bank',t('lblBank'));set('lbl-questions',t('lblQuestions'));
+  set('chip-pass',t('chipPass'));set('chip-stop',t('chipStop'));set('chip-signs',t('chipSigns'));
+  set('updateNote',t('updateNote'));
+  set('lbl-correct',t('lblCorrect'));set('lbl-wrong',t('lblWrong'));
+  // re-render history subtitle if visible
+  const hp=document.getElementById('paneHistory');
+  if(hp&&hp.style.display!=='none')renderHist();
+  updateHomeUI();
+}
+
+// ── TC→SC 轉換 ──
+const TC2SC=(function(){
+  const m='後后,傳传,語语,車车,駕驾,題题,錯错,練练,習习,歷历,記记,發发,燈灯,號号,標标,誌志,進进,認认,識识,變变,轉转,來来,對对,開开,關关,應应,該该,當当,讓让,緊紧,線线,邊边,隊队,險险,損损,擋挡,頭头,這这,時时,處处,無无,為为,長长,強强,幫帮,導导,護护,學学,電电,話话,機机,聽听,講讲,說说,視视,覺觉,觀观,現现,點点,貨货,費费,買买,賣卖,購购,調调,側侧,問问,間间,閃闪,單单,雙双,兩两,萬万,億亿,針针,鍵键,鏡镜,輛辆,輪轮,輸输,輝辉,輕轻,轉转,選选,釋释,錄录,鍵键,鐵铁,鏈链,鑰钥,門门,閉闭,開开,陸陆,隱隐,陰阴,陽阳,隔隔,際际,障障,難难,離离,靜静,頻频,顯显,風风,飛飞,馳驰,駛驶,驗验,髮发,體体,骨骨,高高,魚鱼,鳥鸟,黃黄,鐘钟,鑰钥,鑄铸,閥阀,閘闸,過过,運运,道道,達达,違违,遠远,速速,遇遇,選选,遵遵,適适,遲迟,還还,邊边,部部,都都,鄰邻,配配,酒酒,醫医,針针,鉛铅,銳锐,銷销,鋒锋,鋼钢,錢钱,鍋锅,鏽锈,類类,顯显,風风,飛飞,養养,駛驶,骨骨,齒齿,齊齐,齡龄,龐庞,嚴严,優优,傳传,億亿,兒儿,凈净,処处,備备,儲储,勁劲,動动,務务,勢势,勸劝,匯汇,協协,單单,厭厌,參参,壓压,擁拥,攜携,數数,斷断,據据,條条,樣样,機机,歡欢,氣气,滾滚,滿满,漢汉,燃燃,爭争,環环,監监,盡尽,眾众,確确,稱称,稿稿,窗窗,籠笼,紅红,納纳,統统,繞绕,續续,縮缩,總总,緩缓,網网,罰罚,聲声,脫脱,臺台,舊旧,舍舍,號号,裂裂,製制,複复,誤误,誰谁,課课,請请,請请,警警,賠赔,跡迹,輛辆,過过,達达,違违,遠远,選选,適适,還还,釋释,轉转,邊边,鄰邻,醫医,險险,須须,願愿,顧顾,飾饰,驗验,駛驶,體体,麻麻,龐庞,嚴严,優优,側侧,導导,閃闪,鐵铁,種种,積积,終终,結结,統统,繁繁,識识,讀读,議议,讓让,贊赞,賽赛,轟轰,輝辉,鐘钟,鏡镜,鏈链,閥阀,閘闸,擋挡,攔拦,攻攻';
+  const map={};
+  m.split(',').forEach(p=>{if(p.length>=2)map[p[0]]=p[1];});
+  return (s)=>s.replace(/./g,c=>map[c]||c);
+})();
+
+function qText(q){
+  if(LANG==='en')return{q:q.qEN||q.q,opts:q.optsEN||q.opts,exp:q.expEN||q.exp};
+  if(LANG==='zhCN')return{q:TC2SC(q.q),opts:q.opts.map(TC2SC),exp:TC2SC(q.exp)};
+  return{q:q.q,opts:q.opts,exp:q.exp};
+}
+
+// ─────────────────────────────────────────────
+// 書籤 / Bookmarks
+// ─────────────────────────────────────────────
+const BK='dmv_bookmarks';
+let _bk=new Set();
+(function(){try{const d=JSON.parse(localStorage.getItem(BK)||'[]');if(Array.isArray(d))_bk=new Set(d);}catch(e){}})();
+function saveBK(){try{localStorage.setItem(BK,JSON.stringify([..._bk]));}catch(e){}}
+function isBookmarked(q){return _bk.has(q.q);}
+function toggleBookmark(){
+  const q=S.questions[S.currentQ];
+  if(!q)return;
+  if(_bk.has(q.q))_bk.delete(q.q);else _bk.add(q.q);
+  saveBK();
+  const btn=document.getElementById('bookmarkBtn');
+  if(btn){btn.textContent=_bk.has(q.q)?t('bookmarkOn'):t('bookmarkOff');btn.title=t('bookmarkTitle');}
+  updateHomeUI();
+}
+function getBookmarked(){
+  return QB.filter(q=>_bk.has(q.q));
+}
+
+// ─────────────────────────────────────────────
 // 設定與狀態
 // ─────────────────────────────────────────────
 const TOTAL_Q = 36;
@@ -1525,7 +1799,7 @@ function saveHist(items,mode,score,stopped){
   _ls(()=>localStorage.setItem(SK,JSON.stringify(_mem)));
 }
 function clearHistory(){
-  if(!confirm('確定要清除所有錯題記錄嗎？'))return;
+  if(!confirm(t('confirmClear')))return;
   _mem=[];_ls(()=>localStorage.removeItem(SK));
   renderHist();updateHomeUI();
 }
@@ -1535,26 +1809,33 @@ function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.fl
 function show(n){document.querySelectorAll('[data-screen]').forEach(el=>el.classList.remove('active'));document.querySelector(`[data-screen="${n}"]`).classList.add('active');}
 
 // ─── 首頁 UI ───
-function homeTab(t){
-  document.getElementById('paneModes').style.display=t==='modes'?'block':'none';
-  document.getElementById('paneHistory').style.display=t==='history'?'block':'none';
-  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='modes')||(i===1&&t==='history')));
-  if(t==='history')renderHist();
+function homeTab(tab){
+  document.getElementById('paneModes').style.display=tab==='modes'?'block':'none';
+  document.getElementById('paneHistory').style.display=tab==='history'?'block':'none';
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&tab==='modes')||(i===1&&tab==='history')));
+  if(tab==='history')renderHist();
 }
 function updateHomeUI(){
   document.getElementById('bankSize').textContent=QB.length;
   const h=loadHist();
   const total=h.reduce((s,a)=>s+a.items.length,0);
   const badge=document.getElementById('hBadge');
-  if(total>0){badge.style.display='inline';badge.textContent=total;}else{badge.style.display='none';}
+  if(badge){if(total>0){badge.style.display='inline';badge.textContent=total;}else{badge.style.display='none';}}
   const info=document.getElementById('examAttemptsInfo');
   const left=MAX_EXAM_ATTEMPTS-S.attempts;
-  if(S.attempts>0)info.textContent=`考試模式剩餘 ${left} 次機會`;else info.textContent='';
+  if(info)info.textContent=S.attempts>0?t('examAttempts',left):'';
   // review card
   const uniq=getUniqueWrong();
   const rc=document.getElementById('reviewCard');
-  if(uniq.length===0){rc.style.opacity='0.45';rc.title='尚無錯題記錄';}
-  else{rc.style.opacity='1';rc.title='';}
+  if(rc){if(uniq.length===0){rc.style.opacity='0.45';}else{rc.style.opacity='1';}}
+  // bookmark card
+  const bkc=document.getElementById('bookmarkCard');
+  const bkCount=getBookmarked().length;
+  if(bkc){
+    if(bkCount===0){bkc.style.opacity='0.45';}else{bkc.style.opacity='1';}
+    const descEl=document.getElementById('mc-bookmark-desc');
+    if(descEl&&bkCount>0)descEl.innerHTML=t('bookmarkCount',bkCount)+'<br>'+t('mcBookmarkDesc').split('<br>')[1];
+  }
 }
 
 // ─── 錯題溫習資料 ───
@@ -1568,10 +1849,14 @@ function getUniqueWrong(){
 // 開始模式
 // ─────────────────────────────────────────────
 function startMode(mode){
-  if(mode==='exam'&&S.attempts>=MAX_EXAM_ATTEMPTS){alert('考試模式已用完三次機會。請切換為練習模式繼續刷題，或清除記錄重新開始。');return;}
+  if(mode==='exam'&&S.attempts>=MAX_EXAM_ATTEMPTS){alert(t('examFull'));return;}
   if(mode==='review'){
     const u=getUniqueWrong();
-    if(u.length===0){alert('尚無錯題記錄！請先完成一次考試或練習後再使用錯題溫習。');return;}
+    if(u.length===0){alert(t('noReview'));return;}
+  }
+  if(mode==='bookmark'){
+    const bk=getBookmarked();
+    if(bk.length===0){alert(t('noBookmark'));return;}
   }
   S.mode=mode;
   if(mode==='exam')S.attempts++;
@@ -1580,27 +1865,25 @@ function startMode(mode){
   S.stoppedEarly=false;S.answeredCount=0;
   S.round=1;S.totalAnswered=0;S.totalCorrect=0;
 
-  if(mode==='review'){
-    const u=shuffle(getUniqueWrong());
-    S.questions=u;
-  }else if(mode==='practice'){
-    S.questions=shuffle(QB); // 全部題目，無上限
-  }else{
-    S.questions=shuffle(QB).slice(0,TOTAL_Q);
-  }
+  if(mode==='review'){S.questions=shuffle(getUniqueWrong());}
+  else if(mode==='practice'){S.questions=shuffle(QB);}
+  else if(mode==='bookmark'){S.questions=shuffle(getBookmarked());}
+  else{S.questions=shuffle(QB).slice(0,TOTAL_Q);}
 
-  // UI setup
   const pill=document.getElementById('modePill');
   const pf=document.getElementById('progressFill');
   const wc=document.getElementById('wrongCounter');
-  if(mode==='exam'){pill.textContent='考試模式';pill.className='mode-pill exam';pf.className='progress-fill exam';wc.style.display='flex';}
-  else if(mode==='practice'){pill.textContent='練習模式';pill.className='mode-pill practice';pf.className='progress-fill practice';wc.style.display='none';}
-  else{pill.textContent='錯題溫習';pill.className='mode-pill review';pf.className='progress-fill review';wc.style.display='none';}
+  const pillMap={exam:['exam',t('pillExam')],practice:['practice',t('pillPractice')],review:['review',t('pillReview')],bookmark:['review',t('pillBookmark')]};
+  const [cls,lbl]=pillMap[mode]||['exam',mode];
+  pill.textContent=lbl;pill.className='mode-pill '+cls;
+  pf.className='progress-fill '+cls;
+  wc.style.display=mode==='exam'?'flex':'none';
 
-  const lbl=document.getElementById('attemptLabel');
-  if(mode==='exam')lbl.textContent=`第 ${S.attempts} 次（共 ${MAX_EXAM_ATTEMPTS} 次）`;
-  else lbl.textContent='';
+  const attemptLbl=document.getElementById('attemptLabel');
+  if(mode==='exam')attemptLbl.textContent=t('attemptLabel',S.attempts,MAX_EXAM_ATTEMPTS);
+  else attemptLbl.textContent='';
 
+  document.getElementById('exitBtn').textContent=t('btnExit');
   updateWrongCounter();
   show('quiz');renderQ();
 }
@@ -1612,15 +1895,15 @@ function renderQ(){
   const q=S.questions[S.currentQ];
   const idx=S.currentQ;
   const total=S.questions.length;
+  const qt=qText(q);
 
-  const counterTxt=S.mode==='practice'?`第 ${S.round} 輪 · 第 ${idx+1}/${total} 題`:`第 ${idx+1} 題，共 ${total} 題`;
+  const counterTxt=S.mode==='practice'?t('counterPractice',S.round,idx,total):t('counterExam',idx,total);
   document.getElementById('qCounter').textContent=counterTxt;
-  document.getElementById('qScore').textContent=`答對 ${S.correctCount} 題`;
+  document.getElementById('qScore').textContent=t('scoreLabel',S.correctCount);
   document.getElementById('progressFill').style.width=`${(idx/total)*100}%`;
-  document.getElementById('qNum').textContent=`第 ${idx+1} 題`;
-  document.getElementById('qText').textContent=q.q;
+  document.getElementById('qNum').textContent=LANG==='en'?`Q ${idx+1}`:`第 ${idx+1} 題`;
+  document.getElementById('qText').textContent=qt.q;
 
-  // sign
   const sb=document.getElementById('signBox');
   if(q.signKey&&SIGNS[q.signKey]){sb.style.display='flex';sb.innerHTML=SIGNS[q.signKey];}
   else{sb.style.display='none';sb.innerHTML='';}
@@ -1628,7 +1911,7 @@ function renderQ(){
   const keys=['A','B','C'];
   const container=document.getElementById('opts');
   container.innerHTML='';
-  q.opts.forEach((opt,i)=>{
+  qt.opts.forEach((opt,i)=>{
     const btn=document.createElement('button');
     btn.className='option';
     btn.innerHTML=`<span class="key">${keys[i]}</span><span>${opt}</span>`;
@@ -1638,10 +1921,17 @@ function renderQ(){
 
   document.getElementById('expBox').className='exp';
   document.getElementById('expBox').textContent='';
+
+  // bookmark button: hidden until answered
+  const bb=document.getElementById('bookmarkBtn');
+  bb.style.display='none';
+  bb.textContent=isBookmarked(q)?t('bookmarkOn'):t('bookmarkOff');
+  bb.title=t('bookmarkTitle');
+
   const nb=document.getElementById('nextBtn');
   nb.disabled=true;
   const lastQ=idx===total-1;
-  nb.textContent=lastQ?(S.mode==='practice'?'本輪結果 →':'查看結果 →'):'下一題 →';
+  nb.textContent=lastQ?(S.mode==='practice'?t('btnRoundResult'):t('btnResult')):t('btnNext');
 }
 
 // ─────────────────────────────────────────────
@@ -1650,6 +1940,7 @@ function renderQ(){
 function pick(chosen){
   if(document.querySelector('.option.correct'))return;
   const q=S.questions[S.currentQ];
+  const qt=qText(q);
   const correct=q.ans;
   S.answeredCount++;
 
@@ -1660,31 +1951,36 @@ function pick(chosen){
   });
 
   const eb=document.getElementById('expBox');
+  const okPfx=LANG==='en'?'✓ Correct! ':'✓ 答對了！';
+  const badPfx=LANG==='en'?'✗ Incorrect. ':'✗ 答錯了。';
   if(chosen===correct){
     S.correctCount++;
     eb.className='exp show ok';
-    eb.textContent='✓ 答對了！'+q.exp;
-    document.getElementById('qScore').textContent=`答對 ${S.correctCount} 題`;
+    eb.textContent=okPfx+qt.exp;
+    document.getElementById('qScore').textContent=t('scoreLabel',S.correctCount);
   }else{
     S.wrongCount++;
     S.wrongItems.push({q:q.q,opts:q.opts,userAns:chosen,correctAns:correct,exp:q.exp,signKey:q.signKey||null});
     eb.className='exp show bad';
-    eb.textContent='✗ 答錯了。'+q.exp;
+    eb.textContent=badPfx+qt.exp;
     updateWrongCounter();
   }
 
-  // 考試模式提前終止
   if(S.mode==='exam'&&S.wrongCount>MAX_WRONG){
     S.stoppedEarly=true;
-    document.getElementById('nextBtn').textContent='查看結果 →';
+    document.getElementById('nextBtn').textContent=t('btnResult');
   }
   document.getElementById('nextBtn').disabled=false;
+  // show bookmark button after answering
+  const bb=document.getElementById('bookmarkBtn');
+  bb.style.display='inline-block';
+  bb.textContent=isBookmarked(q)?t('bookmarkOn'):t('bookmarkOff');
 }
 
 function updateWrongCounter(){
   const el=document.getElementById('wrongCounter');
   const w=S.wrongCount;
-  el.textContent=`錯誤 ${w}/${MAX_WRONG}`;
+  el.textContent=t('wrongCounter',w,MAX_WRONG);
   el.className='wrong-counter '+(w<=3?'safe':w<=5?'warn':'danger');
 }
 
@@ -1693,11 +1989,7 @@ function updateWrongCounter(){
 // ─────────────────────────────────────────────
 function nextQ(){
   if(S.stoppedEarly||S.currentQ>=S.questions.length-1){
-    // 練習模式：累計本輪數據後顯示輪次結果
-    if(S.mode==='practice'){
-      S.totalAnswered+=S.answeredCount;
-      S.totalCorrect+=S.correctCount;
-    }
+    if(S.mode==='practice'){S.totalAnswered+=S.answeredCount;S.totalCorrect+=S.correctCount;}
     showResult();return;
   }
   S.currentQ++;renderQ();
@@ -1713,7 +2005,7 @@ function startNextRound(){
 }
 
 function exitQuiz(){
-  if(!confirm('確定退出？本次進度不計入考試記錄，也不消耗機會。'))return;
+  if(!confirm(t('confirmExit')))return;
   if(S.mode==='exam')S.attempts--;
   goHome();
 }
@@ -1731,23 +2023,15 @@ function showResult(){
   S.history.push(s);
   if(S.wrongItems.length>0)saveHist(S.wrongItems,S.mode,s,S.stoppedEarly);
 
-  // banners
   const sb=document.getElementById('stoppedBanner');
   const pb=document.getElementById('practiceBanner');
-  if(S.stoppedEarly){
-    sb.style.display='block';
-    sb.innerHTML=`<strong>🛑 考試提前終止</strong><br>錯誤達 ${S.wrongCount} 題（上限 ${MAX_WRONG} 題），已超過通過門檻，考試自動終止。`;
-  }else sb.style.display='none';
+  if(S.stoppedEarly){sb.style.display='block';sb.innerHTML=t('stoppedBanner',S.wrongCount,MAX_WRONG);}
+  else sb.style.display='none';
+  if(S.mode==='practice'){pb.style.display='block';pb.innerHTML=t('practiceBanner',S.round,S.totalCorrect,S.totalAnswered);}
+  else pb.style.display='none';
 
-  if(S.mode==='practice'){
-    pb.style.display='block';
-    const cumTxt=S.round>1?` · 累計 ${S.totalCorrect}/${S.totalAnswered} 題（${S.round} 輪）`:'';
-    pb.innerHTML=`<strong>📚 練習模式 · 第 ${S.round} 輪完成</strong>${cumTxt}`;
-  }else pb.style.display='none';
-
-  // icon & score
   let iconEmo,iconClass,scoreClass;
-  if(S.mode==='practice'||S.mode==='review'){iconEmo='📖';iconClass='done';scoreClass='done';}
+  if(S.mode==='practice'||S.mode==='review'||S.mode==='bookmark'){iconEmo='📖';iconClass='done';scoreClass='done';}
   else if(pass){iconEmo='🎉';iconClass='pass';scoreClass='pass';}
   else if(S.stoppedEarly){iconEmo='🛑';iconClass='stopped';scoreClass='fail';}
   else{iconEmo='😕';iconClass='fail';scoreClass='fail';}
@@ -1758,37 +2042,42 @@ function showResult(){
   document.getElementById('rScore').className='result-score '+scoreClass;
 
   let label,sub;
-  if(S.mode==='practice'){label=`第 ${S.round} 輪完成！`;sub=`本輪答對 ${s}/${total} 題（${pct}%）${S.round>1?` · 累計共對 ${S.totalCorrect}/${S.totalAnswered} 題`:''}`;}
-  else if(S.mode==='review'){label='溫習完成！';sub=`本次答對 ${s}/${total} 道錯題${S.wrongCount>0?'，仍有 '+S.wrongCount+' 題需繼續加油':' 🎉'}！`;}
-  else if(pass){label='恭喜，通過測驗！';sub=`得分 ${pct}%，已達 83% 通過門檻！`;}
-  else if(S.stoppedEarly){label='未達通過標準';sub=`錯誤達 ${S.wrongCount} 題，考試提前終止。需答對 30/36（最多錯 6 題）。`;}
-  else{label='未達通過標準';sub=`得分 ${pct}%，需答對 30/36 題方可通過。`;}
+  if(S.mode==='practice'){label=t('rLabelPractice',S.round);sub=t('rSubPractice',s,total,pct,S.round,S.totalCorrect,S.totalAnswered);}
+  else if(S.mode==='review'){label=t('rLabelReview');sub=t('rSubReview',s,total,S.wrongCount);}
+  else if(S.mode==='bookmark'){label=t('rLabelBookmark');sub=t('rSubBookmark',s,total);}
+  else if(pass){label=t('rLabelPass');sub=t('rSubPass',pct);}
+  else if(S.stoppedEarly){label=t('rLabelStopped');sub=t('rSubStopped',S.wrongCount);}
+  else{label=t('rLabelFail');sub=t('rSubFail',pct);}
   document.getElementById('rLabel').textContent=label;
   document.getElementById('rSub').textContent=sub;
 
   document.getElementById('sCorrect').textContent=s;
   document.getElementById('sWrong').textContent=S.wrongCount;
+  document.getElementById('lbl-correct').textContent=t('lblCorrect');
+  document.getElementById('lbl-wrong').textContent=t('lblWrong');
   const s3=document.getElementById('sStat3'),s3l=document.getElementById('sStat3L');
-  if(S.mode==='exam'){s3.textContent=attLeft;s3l.textContent='剩餘機會';}
-  else{s3.textContent=S.wrongItems.length;s3l.textContent='新錯題';}
+  if(S.mode==='exam'){s3.textContent=attLeft;s3l.textContent=t('lblChancesLeft');}
+  else{s3.textContent=S.wrongItems.length;s3l.textContent=t('lblNewErrors');}
 
-  // actions
   const ra=document.getElementById('rActions');ra.innerHTML='';
   const addBtn=(text,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=text;b.onclick=fn;ra.appendChild(b);};
 
-  addBtn('返回首頁','btn-ghost',goHome);
-  if(S.wrongItems.length>0)addBtn(`複習 ${S.wrongItems.length} 道錯題`,'btn-outline',()=>{goHome();homeTab('history');});
+  addBtn(t('btnHome'),'btn-ghost',goHome);
+  if(S.wrongItems.length>0)addBtn(t('btnReview',S.wrongItems.length),'btn-outline',()=>{goHome();homeTab('history');});
 
   if(S.mode==='exam'){
-    if(!pass&&attLeft>0)addBtn(`再試一次（剩 ${attLeft} 次）`,'btn-primary',()=>startMode('exam'));
-    else if(!pass&&attLeft===0)addBtn('三次已用完，重置','btn-danger',resetExam);
-    else addBtn('再刷一遍','btn-green',()=>startMode('practice'));
+    if(!pass&&attLeft>0)addBtn(t('btnRetry',attLeft),'btn-primary',()=>startMode('exam'));
+    else if(!pass&&attLeft===0)addBtn(t('btnReset'),'btn-danger',resetExam);
+    else addBtn(t('btnPractice'),'btn-green',()=>startMode('practice'));
   }else if(S.mode==='practice'){
-    addBtn(`繼續第 ${S.round+1} 輪 →`,'btn-green',startNextRound);
-    addBtn('重新開始（第 1 輪）','btn-outline',()=>startMode('practice'));
+    addBtn(t('btnNextRound',S.round+1),'btn-green',startNextRound);
+    addBtn(t('btnRestart'),'btn-outline',()=>startMode('practice'));
+  }else if(S.mode==='bookmark'){
+    addBtn(t('mcBookmarkName'),'btn-outline',()=>startMode('bookmark'));
+    addBtn(t('btnPractice'),'btn-green',()=>startMode('practice'));
   }else{
-    addBtn('再溫習一遍','btn-purple',()=>startMode('review'));
-    addBtn('換練習模式','btn-green',()=>startMode('practice'));
+    addBtn(t('btnReviewAgain'),'btn-purple',()=>startMode('review'));
+    addBtn(t('btnSwitchPractice'),'btn-green',()=>startMode('practice'));
   }
 
   show('result');updateHomeUI();
@@ -1806,28 +2095,35 @@ function renderHist(){
   const h=loadHist();
   const sub=document.getElementById('histSubtitle');
   const content=document.getElementById('histContent');
+  // update clear button text
+  const clearBtn=document.querySelector('#paneHistory .btn-ghost');
+  if(clearBtn)clearBtn.textContent=t('histClear');
+  const titleEl=document.querySelector('#paneHistory [style*="font-size:17px"]');
+  if(titleEl)titleEl.textContent=t('histTitle');
   if(h.length===0){
-    sub.textContent='尚無錯題記錄';
-    content.innerHTML='<div class="empty-state">📭 暫無錯題記錄<br><small>完成測驗或練習後，錯題會自動儲存在這裡</small></div>';
+    sub.textContent=t('histEmpty');
+    content.innerHTML=`<div class="empty-state">📭 ${t('histEmpty')}<br><small>${t('histEmptySub')}</small></div>`;
     return;
   }
   const total=h.reduce((s,a)=>s+a.items.length,0);
-  sub.textContent=`共 ${h.length} 次記錄 · ${total} 道錯題`;
+  sub.textContent=t('histSubtitle',h.length,total);
   content.innerHTML='';
   const keys=['A','B','C'];
-  const modeLabel={exam:'考試模式',practice:'練習模式',review:'錯題溫習'};
+  const modeLabel=t('histModeLbl');
   [...h].reverse().forEach((att,ri)=>{
     const realIdx=h.length-ri;
     const hdr=document.createElement('div');
     hdr.className='h-attempt-header';
-    hdr.innerHTML=`<span>第 ${realIdx} 次 · ${att.date} · ${modeLabel[att.mode]||att.mode} · 答對 ${att.score}/${att.score+(att.items.length)}${att.stopped?' · 提前終止':''}</span><span style="color:${att.score>=30&&att.mode==='exam'?'var(--green)':'var(--red)'}">${att.mode==='exam'?(att.score>=30?'✓ 通過':'✗ 未通過'):'練習'}</span>`;
+    const passed=att.score>=30&&att.mode==='exam';
+    const statusTxt=att.mode==='exam'?(passed?t('histPass'):t('histFail')):t('histPractice');
+    hdr.innerHTML=`<span>#${realIdx} · ${att.date} · ${modeLabel[att.mode]||att.mode} · ${t('lblCorrect')} ${att.score}/${att.score+(att.items.length)}${att.stopped?' · ⏹':''}</span><span style="color:${passed?'var(--green)':'var(--red)'}">${statusTxt}</span>`;
     content.appendChild(hdr);
-    if(att.items.length===0){const p=document.createElement('p');p.style.cssText='font-size:13px;color:var(--gray-400);padding:6px 0 10px;';p.textContent='本次無錯題 🎉';content.appendChild(p);return;}
+    if(att.items.length===0){const p=document.createElement('p');p.style.cssText='font-size:13px;color:var(--gray-400);padding:6px 0 10px;';p.textContent=LANG==='en'?'No wrong answers 🎉':'本次無錯題 🎉';content.appendChild(p);return;}
     att.items.forEach((it,idx)=>{
       const div=document.createElement('div');div.className='review-item';
       let signHTML='';
       if(it.signKey&&SIGNS[it.signKey])signHTML=`<div class="review-sign">${SIGNS[it.signKey]}</div>`;
-      div.innerHTML=`${signHTML}<div class="qt">第 ${realIdx} 次 · 錯題 ${idx+1}</div><div class="qq">${it.q}</div><div class="review-ans bad"><div class="dot"></div><div><strong>您的回答：</strong>${keys[it.userAns]}. ${it.opts[it.userAns]}</div></div><div class="review-ans good"><div class="dot"></div><div><strong>正確答案：</strong>${keys[it.correctAns]}. ${it.opts[it.correctAns]}</div></div><div class="review-exp">${it.exp}</div>`;
+      div.innerHTML=`${signHTML}<div class="qt">#${realIdx} · ${idx+1}</div><div class="qq">${it.q}</div><div class="review-ans bad"><div class="dot"></div><div><strong>${t('ansYours')}：</strong>${keys[it.userAns]}. ${it.opts[it.userAns]}</div></div><div class="review-ans good"><div class="dot"></div><div><strong>${t('ansCorrect')}：</strong>${keys[it.correctAns]}. ${it.opts[it.correctAns]}</div></div><div class="review-exp">${it.exp}</div>`;
       content.appendChild(div);
     });
   });
@@ -1839,6 +2135,7 @@ function renderHist(){
 function goHome(){show('home');updateHomeUI();homeTab('modes');}
 
 // 初始化
+setLang(LANG);
 updateHomeUI();
 </script>
 </body>
